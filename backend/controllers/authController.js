@@ -123,6 +123,68 @@ exports.resetPassword = async (req, res) => {
   }
 };
 
+// ==========================================
+// KÍCH HOẠT TÀI KHOẢN STAFF
+// ==========================================
+exports.activateStaff = async (req, res) => {
+  try {
+    const { email, otp, newPassword, confirmPassword } = req.body || {};
+
+    if (
+      typeof email !== "string" ||
+      typeof otp !== "string" ||
+      typeof newPassword !== "string" ||
+      typeof confirmPassword !== "string"
+    ) {
+      return res.status(400).json({ message: "Vui lòng điền đầy đủ thông tin" });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!normalizedEmail || !/^\d{6}$/.test(otp)) {
+      return res.status(400).json({ message: "Mã OTP không hợp lệ hoặc đã hết hạn" });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: "Mật khẩu phải có ít nhất 6 ký tự" });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ message: "Mật khẩu xác nhận không khớp" });
+    }
+
+    const activation = await consumeStaffActivationOtp(normalizedEmail, otp);
+    if (!activation) {
+      return res.status(400).json({ message: "Mã OTP không hợp lệ hoặc đã hết hạn" });
+    }
+
+    const password = await bcrypt.hash(newPassword, 10);
+    const user = await User.findOneAndUpdate(
+      { email: normalizedEmail, role: "staff", status: "inactive" },
+      {
+        $set: {
+          password,
+          status: "active",
+          refreshToken: null,
+        },
+        $inc: { tokenVersion: 1 },
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!user) {
+      return res.status(400).json({
+        message: "Tài khoản Staff không hợp lệ hoặc đã được kích hoạt",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Kích hoạt tài khoản thành công. Vui lòng đăng nhập.",
+    });
+  } catch (error) {
+    console.error("Kích hoạt tài khoản Staff thất bại:", error.message);
+    return res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ" });
+  }
+};
+
 
 exports.register = async (req, res) => {
   try {
