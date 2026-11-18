@@ -1,6 +1,7 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const ForgotPassword = require("../models/ForgotPassword");
 
 // ==========================================
 // YÊU CẦU MÃ ĐẶT LẠI MẬT KHẨU
