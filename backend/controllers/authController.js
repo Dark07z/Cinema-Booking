@@ -1,5 +1,6 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
 
 exports.register = async (req, res) => {
   try {
@@ -57,5 +58,145 @@ exports.register = async (req, res) => {
     }
 
     res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+exports.login = async (req, res) => {
+  try {
+    const { email, password } = req.body || {};
+    const normalizedEmail =
+      typeof email === "string" ? email.trim().toLowerCase() : "";
+
+    if (!normalizedEmail || typeof password !== "string" || !password) { 
+      return res.status(400).json({ message: "Email và mật khẩu là bắt buộc" });
+    }
+
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      return res.status(404).json({ message: "Không tìm thấy người dùng" });
+    }
+
+    const isPasswordMatch = await bcrypt.compare(String(password), user.password);
+    if (!isPasswordMatch) {
+      return res.status(401).json({ message: "Mật khẩu không chính xác" });
+    }
+    if (user.status !== "active") {
+      return res.status(403).json({
+        success: false,
+        message: "Tài khoản chưa được kích hoạt. Vui lòng kiểm tra email để thiết lập mật khẩu.",
+      });
+    }
+
+    const accessToken = jwt.sign(
+      { id: user._id, role: user.role, tokenVersion: user.tokenVersion },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRE || "1d" }
+    );
+
+    const refreshToken = jwt.sign(
+      { id: user._id },
+      process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_REFRESH_EXPIRE || "7d" }
+    );
+
+    user.refreshToken = refreshToken;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Đăng nhập thành công",
+      accessToken,
+      refreshToken,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        membershipTier: user.membershipTier,
+        loyaltyPoints: user.loyaltyPoints,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+
+// ==========================================
+// LÀM MỚI TOKEN (REFRESH TOKEN)
+// ==========================================
+exports.refreshToken = async (req, res) => {
+  try {
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) {
+      return res.status(400).json({ message: "Refresh token là bắt buộc" });
+    }
+
+    // Verify refresh token
+    let decoded;
+    try {
+      decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET); 
+    } catch (err) {
+      return res.status(401).json({ message: "Refresh token không hợp lệ hoặc đã hết hạn" });
+    }
+
+    // Kiểm tra refresh token có khớp với DB không
+    const user = await User.findById(decoded.id).select("+refreshToken");
+    if (
+      !user ||
+      user.status !== "active" ||
+      user.refreshToken !== refreshToken
+    ) {
+      return res.status(401).json({ message: "Refresh token không hợp lệ" });
+    }
+
+    // Tạo cặp token mới
+    const newAccessToken = jwt.sign(
+      { id: user._id, role: user.role, tokenVersion: user.tokenVersion },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRE || "1d" }
+    );
+
+    const newRefreshToken = jwt.sign(
+      { id: user._id },
+      process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_REFRESH_EXPIRE || "7d" }
+    );
+
+    // Cập nhật refresh token mới trong DB
+    user.refreshToken = newRefreshToken;
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Làm mới token thành công",
+      accessToken: newAccessToken,
+      refreshToken: newRefreshToken,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+// ==========================================
+// LẤY THÔNG TIN NGƯỜI DÙNG HIỆN TẠI (GET ME)
+// ==========================================
+exports.getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select("-password -refreshToken");
+
+    if (!user) {
+      return res.status(404).json({ message: "Không tìm thấy người dùng" });
+    }
+
+    res.status(200).json({ success: true, user });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Đã xảy ra lỗi máy chủ",
+      error: error.message,
+    });
   }
 };
