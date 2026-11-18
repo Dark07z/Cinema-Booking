@@ -42,3 +42,31 @@ exports.protect = async (req, res, next) => {
     });
   }
 };
+
+// ==========================================
+// 2. MIDDLEWARE REQUIRE ADMIN
+// ==========================================
+exports.requireAdmin = (req, res, next) => {
+  if (req.user && req.user.role === "admin") {
+    next();
+  } else {
+    return res.status(403).json({
+      success: false,
+      message: "Truy cập bị từ chối, chỉ dành riêng cho Quản trị viên",
+    });
+  }
+};
+
+// ==========================================
+// 3. MIDDLEWARE REQUIRE STAFF OR ADMIN
+// ==========================================
+exports.requireStaff = (req, res, next) => {
+  if (req.user && (req.user.role === "staff" || req.user.role === "admin")) {
+    next();
+  } else {
+    return res.status(403).json({
+      success: false,
+      message: "Truy cập bị từ chối, chỉ dành cho Nhân viên hoặc Quản trị viên",
+    });
+  }
+};

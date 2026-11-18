@@ -17,9 +17,23 @@ const loginLimiter = rateLimit({
   },
 });
 
+const passwordResetRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: { message: "Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau 15 phút." },
+});
+
+const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { message: "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 15 phút." },
+});
+
 router.post("/register", register);
 router.post("/login", loginLimiter, login); 
-
+router.post("/refresh-token", refreshToken);
+router.post("/forgot-password", passwordResetRequestLimiter, requestPasswordReset);
+router.post("/reset-password", passwordResetLimiter, resetPassword);
 
 
 router.get("/me", protect, getMe);
