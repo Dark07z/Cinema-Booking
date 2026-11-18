@@ -181,6 +181,26 @@ exports.refreshToken = async (req, res) => {
 };
 
 // ==========================================
+// ĐĂNG XUẤT (LOGOUT)
+// ==========================================
+exports.logout = async (req, res) => {
+  try {
+    // Xóa refresh token trong DB
+    if (req.user) {
+      await User.findByIdAndUpdate(req.user.id, { refreshToken: null });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Đăng xuất thành công",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+
+// ==========================================
 // LẤY THÔNG TIN NGƯỜI DÙNG HIỆN TẠI (GET ME)
 // ==========================================
 exports.getMe = async (req, res) => {
