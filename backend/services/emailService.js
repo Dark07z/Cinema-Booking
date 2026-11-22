@@ -43,6 +43,23 @@ exports.sendStaffActivationOtp = async (email, otp) => {
   });
 };
 
+async function generateQRCodeDataUrl(payload) {
+  try {
+    const qrcode = require("qrcode");
+    const dataString = typeof payload === "string" ? payload : JSON.stringify(payload);
+    return await qrcode.toDataURL(dataString, {
+      errorCorrectionLevel: "M",
+      type: "image/png",
+      margin: 2,
+      width: 250,
+      color: { dark: "#0b0f19", light: "#ffffff" },
+    });
+  } catch (err) {
+    console.error("[EmailService] Lỗi sinh mã QR code:", err.message);
+    return null;
+  }
+}
+
 exports.sendTicketConfirmationEmail = async (bookingId) => {
   try {
     const booking = await Booking.findById(bookingId)
