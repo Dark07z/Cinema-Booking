@@ -1,5 +1,9 @@
 const Seat = require("../models/Seat");
 const Studio = require("../models/Studio");
+const Showtime = require("../models/Showtime");
+const Booking = require("../models/Booking");
+const { createBooking } = require("./bookingController");
+const { emitSeatUpdate } = require("../socket");
 
 exports.getAllSeats = async (req, res) => {
   try {
@@ -194,3 +198,58 @@ exports.deleteAllSeatsByStudio = async (req, res) => {
     res.status(500).json({ message: err.message });
   }
 };
+
+exports.lockSeats = createBooking;
+
+exports.unlockSeats = async (req, res) => {
+  try {
+    const userId = req.user?.id;
+    const { showtimeId, bookingId, seats } = req.body;
+
+    let booking;
+    if (bookingId) {
+      booking = await Booking.findOne({
+        _id: bookingId,
+        userId,
+        status: "pending",
+      });
+    } else if (showtimeId && Array.isArray(seats)) {
+      booking = await Booking.findOne({
+        userId,
+        showtimeId,
+        status: "pending",
+        "seats.code": { $in: seats },
+      });
+    }
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy phiên giữ ghế đang chờ của bạn",
+      });
+    }
+
+    booking.status = "cancelled";
+    await booking.save();
+
+    const seatIds = booking.seats.map((s) => s.seatId);
+    await Showtime.findByIdAndUpdate(booking.showtimeId, {
+      $pull: { bookedSeats: { $in: seatIds } },
+    });
+
+    emitSeatUpdate(booking.showtimeId.toString(), {
+      type: "SEATS_RELEASED",
+      showtimeId: booking.showtimeId.toString(),
+      seats: booking.seats.map((s) => ({ _id: s.seatId, code: s.code })),
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Đã nhả ghế thành công, ghế đã có thể chọn lại.",
+      data: { bookingId: booking._id },
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
