@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const { protect, requireAdmin } = require("../middleware/authMiddleware");
+const { seatLockLimiter } = require("../middleware/rateLimiter");
 
 const {
   getAllSeats,
@@ -11,9 +12,14 @@ const {
   updateSeat,
   deleteSeat,
   deleteAllSeatsByStudio,
+  lockSeats,
+  unlockSeats
 } = require("../controllers/seatController");
 
 router.get("/studio/:studioId", getSeatsByStudio);
+
+router.post("/lock", protect, seatLockLimiter, lockSeats);
+router.post("/unlock", protect, seatLockLimiter, unlockSeats);
 
 router.get("/", protect, requireAdmin, getAllSeats);
 

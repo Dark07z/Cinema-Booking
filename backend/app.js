@@ -10,6 +10,8 @@ const seatRoutes = require("./routes/seatRoutes");
 const movieRoutes = require("./routes/movieRoutes");
 const showtimeRoutes = require("./routes/showtimeRoutes");
 const bookingRoutes = require("./routes/bookingRoutes");
+const paymentRoutes = require("./routes/paymentRoutes");
+
 const app = express();
 
 app.use(
@@ -29,7 +31,7 @@ app.get("/api/health", (req, res) => {
     timestamp: new Date().toISOString(),
   });
 });
-app.use("/api/", generalLimiter);
+app.use("/api/", generalLimiter); 
 app.use("/api/auth", authLimiter, authRoutes);
 
 app.use("/api/locations", locationRoutes);
@@ -39,6 +41,7 @@ app.use("/api/seats", seatRoutes);
 app.use("/api/movies", movieRoutes);
 app.use("/api/showtimes", showtimeRoutes);
 app.use("/api/bookings", bookingLimiter, bookingRoutes);
+app.use("/api/payment", paymentRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
