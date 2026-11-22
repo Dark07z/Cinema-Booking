@@ -8,7 +8,7 @@ const studioRoutes = require("./routes/studioRoutes");
 const seatRoutes = require("./routes/seatRoutes");
 const movieRoutes = require("./routes/movieRoutes");
 const showtimeRoutes = require("./routes/showtimeRoutes");
-
+const bookingRoutes = require("./routes/bookingRoutes");
 const app = express();
 
 app.use(
@@ -37,6 +37,7 @@ app.use("/api/studios", studioRoutes);
 app.use("/api/seats", seatRoutes);
 app.use("/api/movies", movieRoutes);
 app.use("/api/showtimes", showtimeRoutes);
+app.use("/api/bookings", bookingRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
