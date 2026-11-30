@@ -76,7 +76,7 @@ export default function Navbar() {
                 to={link.path}
                 className={`relative py-2 text-sm font-semibold transition-colors ${
                   isActive
-                    ? 'text-[#ff6b62] after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-gradient-to-r after:from-[#ff4e6a] after:to-[#ff6b52] after:rounded-full'
+                    ? 'text-rose-500 after:absolute after:bottom-0 after:left-0 after:w-full after:h-[2px] after:bg-rose-500 after:rounded-full'
                     : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -94,7 +94,7 @@ export default function Navbar() {
                 onClick={() => setDropdownOpen(!dropdownOpen)}
                 className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-[#141a29] border border-slate-700/60 hover:border-rose-500/50 transition-all text-left"
               >
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-rose-600 to-slate-800 flex items-center justify-center font-bold text-white text-xs shadow">
+                <div className="w-8 h-8 rounded-lg bg-rose-600 flex items-center justify-center font-bold text-white text-xs shadow">
                   {user.name?.charAt(0)?.toUpperCase() || 'U'}
                 </div>
                 <div className="hidden sm:block text-left">
@@ -191,7 +191,7 @@ export default function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 to="/login"
-                className="px-4 py-2 rounded-full text-sm font-bold text-white bg-gradient-to-r from-[#ff4e6a] to-[#ff6b52] hover:from-[#ff3a57] hover:to-[#ff583e] shadow-md shadow-rose-500/20 transition-all"
+                className="px-4 py-2 rounded-full text-sm font-bold text-white bg-rose-600 hover:bg-rose-500 shadow-md shadow-rose-600/20 transition-all"
               >
                 Đăng nhập
               </Link>
@@ -223,7 +223,7 @@ export default function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
               className={`block px-3 py-2 rounded-lg text-base font-medium transition-colors ${
                 location.pathname === link.path
-                  ? 'text-[#ff6b62] bg-rose-600/15'
+                  ? 'text-rose-500 bg-rose-600/15'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800'
               }`}
             >
