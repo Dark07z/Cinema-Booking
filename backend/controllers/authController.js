@@ -2,6 +2,10 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const ForgotPassword = require("../models/ForgotPassword");
+const Booking = require("../models/Booking");
+const { generateRandomNumber } = require("../helpers/generate.helper");
+const { sendPasswordResetOtp } = require("../services/emailService");
+const { consumeStaffActivationOtp } = require("../services/staffService");
 
 // ==========================================
 // YÊU CẦU MÃ ĐẶT LẠI MẬT KHẨU
@@ -486,6 +490,52 @@ exports.changePassword = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Đổi mật khẩu thành công",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+
+// ==========================================
+// LỊCH SỬ ĐẶT VÉ CỦA TÔI (MY BOOKINGS)
+// ==========================================
+exports.myBookings = async (req, res) => {
+  try {
+    const { status, page = 1, limit = 10 } = req.query;
+
+    let query = { userId: req.user.id };
+    if (status) {
+      query.status = status;
+    }
+
+    const pageNumber = parseInt(page, 10);
+    const limitNumber = parseInt(limit, 10);
+    const skip = (pageNumber - 1) * limitNumber;
+
+    const [bookings, totalItems] = await Promise.all([
+      Booking.find(query)
+        .populate({
+          path: "showtimeId",
+          populate: [
+            { path: "movieId", select: "title poster ageRating duration" },
+            { path: "studioId", select: "name screenType" },
+            { path: "bioskopId", select: "name address" },
+          ],
+        })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNumber),
+      Booking.countDocuments(query),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: bookings,
+      page: pageNumber,
+      limit: limitNumber,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limitNumber),
     });
   } catch (error) {
     res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
