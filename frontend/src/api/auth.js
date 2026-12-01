@@ -1,6 +1,10 @@
 import api from './client';
 
 export const authApi = {
+   register: async (payload) => {
+    const { data } = await api.post('/auth/register', payload);
+    return data; // return data trả về dữ liệu phản hồi từ API sau khi thực hiện đăng ký tài khoản. Dữ liệu này có thể chứa thông tin về người dùng mới được tạo, thông báo thành công hoặc bất kỳ dữ liệu liên quan nào khác mà API trả về.
+  },
   getMe: async () => {
     const { data } = await api.get('/auth/me');
     return data.user;
