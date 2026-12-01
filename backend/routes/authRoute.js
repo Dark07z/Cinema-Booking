@@ -9,7 +9,9 @@ const {
     requestPasswordReset,
     resetPassword,
     activateStaff,
-    changePassword
+    updateProfile,
+    changePassword,
+    myMembership
 } = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
 
@@ -29,5 +31,7 @@ router.post("/activate-staff", staffActivationLimiter, activateStaff);
 
 router.get("/me", protect, getMe);
 router.post("/logout", protect, logout);
+router.put("/update-profile", protect, updateProfile);
 router.put("/change-password", protect, changePassword);
+router.get("/my-membership", protect, myMembership);
 module.exports = router;

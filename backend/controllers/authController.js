@@ -407,6 +407,50 @@ exports.getMe = async (req, res) => {
 };
 
 // ==========================================
+// CẬP NHẬT HỒ SƠ CÁ NHÂN (UPDATE PROFILE)
+// ==========================================
+exports.updateProfile = async (req, res) => {
+  try {
+    const allowedFields = ["name", "phone", "dateOfBirth", "gender", "avatar"];
+    const updateData = {};
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    }
+
+    // Kiểm tra SĐT trùng (nếu thay đổi)
+    if (updateData.phone) {
+      const phoneExists = await User.findOne({
+        phone: updateData.phone,
+        _id: { $ne: req.user.id },
+      });
+      if (phoneExists) {
+        return res.status(409).json({ message: "Số điện thoại này đã được sử dụng" });
+      }
+    }
+
+    const user = await User.findByIdAndUpdate(req.user.id, updateData, {
+      new: true,
+      runValidators: true,
+    }).select("-password -refreshToken");
+
+    res.status(200).json({
+      success: true,
+      message: "Cập nhật hồ sơ thành công",
+      user,
+    });
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      const messages = Object.values(error.errors).map((val) => val.message);
+      return res.status(400).json({ success: false, message: messages.join(", ") });
+    }
+    res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+// ==========================================
 // ĐỔI MẬT KHẨU (CHANGE PASSWORD)
 // ==========================================
 exports.changePassword = async (req, res) => {
@@ -442,6 +486,54 @@ exports.changePassword = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Đổi mật khẩu thành công",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+
+// ==========================================
+// THÔNG TIN THẺ THÀNH VIÊN (MY MEMBERSHIP)
+// ==========================================
+exports.myMembership = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select(
+      "name email phone membershipTier loyaltyPoints totalSpent createdAt"
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: "Không tìm thấy người dùng" });
+    }
+
+    // Tính hạng tiếp theo và số tiền cần chi
+    const tiers = {
+      member: { next: "silver", required: 2000000 },
+      silver: { next: "gold", required: 5000000 },
+      gold: { next: "platinum", required: 10000000 },
+      platinum: { next: null, required: null },
+    };
+
+    const currentTier = tiers[user.membershipTier] || tiers.member;
+    const nextTierInfo = currentTier.next
+      ? {
+          nextTier: currentTier.next,
+          amountNeeded: Math.max(0, currentTier.required - user.totalSpent),
+        }
+      : { nextTier: null, amountNeeded: 0 };
+
+    res.status(200).json({
+      success: true,
+      membership: {
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        tier: user.membershipTier,
+        loyaltyPoints: user.loyaltyPoints,
+        totalSpent: user.totalSpent,
+        memberSince: user.createdAt,
+        ...nextTierInfo,
+      },
     });
   } catch (error) {
     res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
