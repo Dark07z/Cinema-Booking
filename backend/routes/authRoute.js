@@ -11,7 +11,8 @@ const {
     activateStaff,
     updateProfile,
     changePassword,
-    myMembership
+    myMembership,
+    myBookings
 } = require("../controllers/authController");
 const { protect } = require("../middleware/authMiddleware");
 
@@ -33,5 +34,6 @@ router.get("/me", protect, getMe);
 router.post("/logout", protect, logout);
 router.put("/update-profile", protect, updateProfile);
 router.put("/change-password", protect, changePassword);
+router.get("/my-bookings", protect, myBookings);
 router.get("/my-membership", protect, myMembership);
 module.exports = router;
