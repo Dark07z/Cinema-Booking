@@ -103,7 +103,7 @@ export default function ProfilePage() {
           Tài Khoản Cá Nhân
         </h1>
         <p className="text-sm text-ink-muted mt-1">
-          Quản lý thông tin cá nhân, bảo mật mật khẩu và theo dõi quyền lợi hội viên NCC.
+          Quản lý thông tin cá nhân, bảo mật mật khẩu và theo dõi quyền lợi hội viên PTIT.
         </p>
       </div>
 
@@ -306,7 +306,7 @@ export default function ProfilePage() {
               {/* Tier comparison table */}
               <div className="bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8">
                 <h4 className="font-bold text-ink text-base mb-4">
-                  Quyền Lợi Các Hạng Hội Viên NCC
+                  Quyền Lợi Các Hạng Hội Viên PTIT
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs text-ink-soft">
                   <div className="p-4 rounded-2xl bg-elevated border border-border-strong/60">

@@ -63,7 +63,7 @@ export default function LoginPage() {
             Đăng Nhập PTIT CINEMA
           </h2>
           <p className="text-xs text-ink-muted mt-1">
-            Trung tâm Chiếu phim Quốc gia - Đặt vé nhanh & Tích lũy điểm
+            Trung tâm Chiếu phim PTIT - Đặt vé nhanh & Tích lũy điểm
           </p>
         </div>
 

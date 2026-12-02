@@ -40,7 +40,7 @@ export default function MyBookingsPage() {
             <span>Vé Xem Phim Của Tôi</span>
           </h1>
           <p className="text-sm text-ink-muted mt-1">
-            Tra cứu toàn bộ lịch sử vé điện tử đã đặt tại Trung tâm Chiếu phim Quốc gia.
+            Tra cứu toàn bộ lịch sử vé điện tử đã đặt tại Trung tâm Chiếu phim PTIT.
           </p>
         </div>
 
