@@ -2,10 +2,14 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Film,
   RotateCcw,
   ShieldCheck,
+  Ticket,
+  User,
   XCircle,
 } from 'lucide-react';
+import { formatCurrency, formatDateWithDay } from '../../utils/formatters';
 
 export default function CheckInResultCard({
   booking = {},
@@ -15,6 +19,12 @@ export default function CheckInResultCard({
   onConfirmCheckIn,
   onReset,
 }) {
+  const movie = booking?.showtimeId?.movieId || {};
+  const studio = booking?.showtimeId?.studioId || {};
+  const cinema = booking?.showtimeId?.bioskopId || {};
+  const showtime = booking?.showtimeId || {};
+  const customer = booking?.userId || {};
+
   return (
     <div className="space-y-6">
       <div
@@ -85,6 +95,73 @@ export default function CheckInResultCard({
             <RotateCcw className="w-4 h-4" />
             <span>Soát vé tiếp theo</span>
           </button>
+        </div>
+      </div>
+
+      <div className="bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+        <div className="flex items-center justify-between pb-4 border-b border-border-subtle">
+          <div>
+            <span className="text-xs text-ink-muted block">Mã đơn đặt vé:</span>
+            <span className="font-mono text-2xl font-black text-brand-ink tracking-wider">
+              {booking.bookingCode}
+            </span>
+          </div>
+          <div className="text-right">
+            <span className="text-xs text-ink-muted block">Tổng thanh toán:</span>
+            <span className="font-extrabold text-ink text-lg">
+              {formatCurrency(booking.totalPrice)}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-ink-soft">
+          <div className="p-4 rounded-2xl bg-elevated border border-border-subtle space-y-2">
+            <span className="text-ink-muted flex items-center gap-1.5 font-bold uppercase text-[11px]">
+              <Film className="w-3.5 h-3.5 text-brand-ink" />
+              <span>Thông Tin Phim</span>
+            </span>
+            <p className="text-base font-extrabold text-ink">{movie.title}</p>
+            <p className="text-ink-muted">
+              Suất chiếu: <strong className="text-brand-ink">{showtime.startTime}</strong> ({showtime.format || '2D'}) -{' '}
+              {formatDateWithDay(showtime.date)}
+            </p>
+            <p className="text-ink-muted">
+              Phòng chiếu: <strong className="text-ink">{studio.name || 'Phòng 1'}</strong> -{' '}
+              {cinema.name}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-elevated border border-border-subtle space-y-2">
+            <span className="text-ink-muted flex items-center gap-1.5 font-bold uppercase text-[11px]">
+              <Ticket className="w-3.5 h-3.5 text-warning" />
+              <span>Ghế & Khách Hàng</span>
+            </span>
+            <div>
+              <span className="text-ink-muted block mb-1">Ghế ngồi:</span>
+              <div className="flex flex-wrap gap-1.5">
+                {booking.seats?.map((s) => (
+                  <span
+                    key={s.code}
+                    className="px-2.5 py-1 rounded-lg text-xs font-black bg-brand text-ink shadow-sm"
+                  >
+                    {s.code}
+                  </span>
+                ))}
+              </div>
+            </div>
+            {booking.concessions?.length > 0 && (
+              <div className="pt-2 border-t border-border-subtle">
+                <span className="text-ink-muted block mb-0.5">Bắp nước nhận tại quầy:</span>
+                <span className="font-semibold text-amber-300">
+                  {booking.concessions.map((c) => `${c.name} (x${c.quantity})`).join(', ')}
+                </span>
+              </div>
+            )}
+            <div className="pt-2 border-t border-border-subtle flex items-center gap-2 text-ink-soft">
+              <User className="w-3.5 h-3.5 text-ink-muted" />
+              <span>{customer.name || 'Khách vãng lai'} ({customer.phone || customer.email || 'N/A'})</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
