@@ -26,4 +26,14 @@ export const bookingApi = {
     const { data } = await api.post('/bookings/check-in', payload);
     return data;
   },
+
+  getBookings: async (params = {}) => {
+    const { data } = await api.get('/bookings', { params });
+    return data;
+  },
+
+  deleteBooking: async (id) => {
+    const { data } = await api.delete(`/bookings/${id}`);
+    return data;
+  },
 };
