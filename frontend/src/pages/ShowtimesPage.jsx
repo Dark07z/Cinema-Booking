@@ -2,11 +2,24 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { showtimeApi } from '../api/showtimes';
 import { cinemaApi } from '../api/cinemas';
-import { MapPin } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
-import AgeBadge from '../components/common/AgeBadge';
 import LoadingSpinner from '../components/common/LoadingSpinner';
-import { formatCurrency, formatDuration } from '../utils/formatters';
+import { formatDate, formatDuration } from '../utils/formatters';
+
+const getAgeWarningText = (rating) => {
+  switch (rating) {
+    case 'T18':
+      return 'Phim được phổ biến đến người xem từ đủ 18 tuổi trở lên (18+)';
+    case 'T16':
+      return 'Phim được phổ biến đến người xem từ đủ 16 tuổi trở lên (16+)';
+    case 'T13':
+      return 'Phim được phổ biến đến người xem từ đủ 13 tuổi trở lên (13+)';
+    case 'K':
+      return 'Phim được phổ biến đến người xem dưới 13 tuổi với điều kiện xem cùng cha, mẹ hoặc người giám hộ';
+    default:
+      return 'Phim được phép phổ biến đến người xem ở mọi độ tuổi (P)';
+  }
+};
 
 export default function ShowtimesPage() {
   const navigate = useNavigate();
@@ -76,8 +89,8 @@ export default function ShowtimesPage() {
               onClick={() => setSelectedDate(dateStr)}
               className={`px-6 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
                 isSelected
-                  ? 'bg-rose-600 border-rose-500 text-white font-bold shadow-md shadow-rose-600/20 hover:bg-rose-500'
-                  : 'bg-[#1a1d24] border-slate-700/60 text-white hover:bg-[#222630] hover:border-slate-500'
+                  ? 'bg-brand border-brand text-white font-bold shadow-md shadow-rose-600/20 hover:bg-brand-hover'
+                  : 'bg-[#1a1d24] border-border-strong/60 text-white hover:bg-[#222630] hover:border-slate-500'
               }`}
             >
               {`${day}-${month}-${year}`}
@@ -87,14 +100,14 @@ export default function ShowtimesPage() {
       </div>
 
       {/* Filter Row */}
-      <div className="bg-[#12161E] p-4 border border-[#1E2430] rounded-2xl mb-8">
+      <div className="bg-surface p-4 border border-[#1E2430] rounded-2xl mb-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-center">
           {/* Format */}
           <div>
             <select
               value={selectedFormat}
               onChange={(e) => setSelectedFormat(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-slate-200 focus:outline-none transition-colors"
+              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-ink focus:outline-none transition-colors"
             >
               <option value="">Tất cả định dạng</option>
               <option value="2D">2D Tiêu chuẩn</option>
@@ -109,7 +122,7 @@ export default function ShowtimesPage() {
             <select
               value={selectedCinema}
               onChange={(e) => setSelectedCinema(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-slate-200 focus:outline-none transition-colors"
+              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-ink focus:outline-none transition-colors"
             >
               <option value="">Tất cả cụm rạp</option>
               {cinemas.map((c) => (
@@ -122,7 +135,7 @@ export default function ShowtimesPage() {
 
           {/* Count */}
           <div className="sm:col-span-2 lg:col-span-1 flex lg:justify-end px-2">
-            <span className="text-sm text-slate-400">
+            <span className="text-sm text-ink-muted">
               Tìm thấy <strong className="text-white font-semibold">{showtimes.length}</strong> suất chiếu
             </span>
           </div>
@@ -133,74 +146,99 @@ export default function ShowtimesPage() {
       {isLoading ? (
         <LoadingSpinner text="Đang tải danh sách suất chiếu..." />
       ) : Object.keys(moviesMap).length === 0 ? (
-        <div className="text-center py-20 bg-[#121826]/40 rounded-3xl border border-slate-800 text-slate-400 text-sm">
+        <div className="text-center py-20 bg-surface/40 rounded-3xl border border-slate-800 text-slate-400 text-sm">
           Không có suất chiếu nào phù hợp với bộ lọc trong ngày đã chọn.
         </div>
       ) : (
-        <div className="space-y-6">
-          {Object.values(moviesMap).map(({ movie, cinemas }) => (
-            <div
-              key={movie._id}
-              className="bg-[#121826] border border-slate-800 rounded-3xl p-6 shadow-xl flex flex-col md:flex-row gap-6 items-start"
-            >
-              {/* Poster */}
-              <div className="w-28 sm:w-36 aspect-[2/3] rounded-2xl overflow-hidden bg-slate-900 shrink-0 border border-slate-700 shadow-md">
-                <img
-                  src={movie.poster}
-                  alt={movie.title}
-                  className="w-full h-full object-cover"
-                />
-              </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {Object.values(moviesMap).map(({ movie, cinemas }) => {
+            const allSlots = Object.values(cinemas)
+              .flat()
+              .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
-              {/* Movie info & Showtimes */}
-              <div className="flex-1 space-y-4 w-full">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <AgeBadge rating={movie.ageRating} />
-                    <span className="text-xs text-slate-400 font-medium">
-                      ⏱ {formatDuration(movie.duration)}
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-extrabold text-white hover:text-rose-400 transition-colors">
-                    <Link to={`/movies/${movie._id}`}>{movie.title}</Link>
-                  </h3>
-                  {movie.originalTitle && (
-                    <p className="text-xs text-slate-400 italic">{movie.originalTitle}</p>
-                  )}
-                </div>
+            const formats = [...new Set(allSlots.map((s) => s.format).filter(Boolean))];
+            const formatBadge = formats.length > 0 ? formats.join('/') : '2D';
 
-                {/* Cinemas and slots */}
-                <div className="space-y-4 pt-2 border-t border-slate-800/80">
-                  {Object.entries(cinemas).map(([cinemaName, slots]) => (
-                    <div key={cinemaName} className="space-y-2">
-                      <div className="flex items-center gap-2 text-xs font-semibold text-slate-300">
-                        <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                        <span>{cinemaName}</span>
+            const genreText = Array.isArray(movie.genre)
+              ? movie.genre.join(', ')
+              : movie.genre || 'Phim chiếu rạp';
+
+            return (
+              <div
+                key={movie._id}
+                className="bg-surface border border-slate-800/90 hover:border-slate-700 rounded-2xl overflow-hidden flex flex-col sm:flex-row transition-colors"
+              >
+                <Link
+                  to={`/movies/${movie._id}`}
+                  className="w-full sm:w-48 md:w-52 aspect-[2/3] sm:aspect-auto shrink-0 bg-slate-900 overflow-hidden block"
+                >
+                  <img
+                    src={movie.poster}
+                    alt={movie.title}
+                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                  />
+                </Link>
+                <div className="flex-1 p-5 flex flex-col justify-between relative">
+                  <div>
+                    <div className="flex items-start justify-between gap-3 mb-2">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                        <span>{genreText}</span>
+                        <span>{movie.duration ? `${movie.duration} phút` : formatDuration(movie.duration)}</span>
                       </div>
 
-                      <div className="flex flex-wrap gap-2.5">
-                        {slots.map((slot) => (
-                          <button
-                            key={slot._id}
-                            onClick={() => navigate(`/booking/${slot._id}`)}
-                            className="px-4 py-2 rounded-xl bg-[#172033] hover:bg-rose-600 border border-slate-700/80 hover:border-rose-500 text-white transition-all flex flex-col items-center group"
-                          >
-                            <span className="font-extrabold text-sm">{slot.startTime}</span>
-                            <span className="text-[10px] text-slate-400 group-hover:text-rose-100">
-                              {slot.format} • {slot.studioId?.name || 'Phòng'}
-                            </span>
-                            <span className="text-[10px] font-bold text-amber-400 group-hover:text-amber-200">
-                              {formatCurrency(slot.basePrice)}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
+                      <span className="shrink-0 px-2.5 py-1 rounded-md border border-slate-600 text-xs font-semibold text-slate-200">
+                        {formatBadge}
+                      </span>
                     </div>
-                  ))}
+                    <h3 className="text-base sm:text-lg font-extrabold text-white uppercase tracking-tight leading-snug mb-2">
+                      <Link
+                        to={`/movies/${movie._id}`}
+                        className="hover:text-rose-400 transition-colors"
+                      >
+                        {movie.title}
+                        {movie.ageRating ? ` - ${movie.ageRating}` : ''}
+                      </Link>
+                    </h3>
+                    <div className="space-y-1 text-xs sm:text-sm text-slate-300 mb-2">
+                      {movie.country && (
+                        <p>
+                          <span className="text-slate-400">Xuất xứ: </span>
+                          {movie.country}
+                        </p>
+                      )}
+                      {movie.releaseDate && (
+                        <p>
+                          <span className="text-slate-400">Khởi chiếu: </span>
+                          {formatDate(movie.releaseDate)}
+                        </p>
+                      )}
+                    </div>
+                    <p className="text-xs text-[#F45B5B] leading-relaxed mb-4">
+                      {getAgeWarningText(movie.ageRating)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs sm:text-sm font-bold text-white mb-2.5">
+                      Lịch chiếu
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {allSlots.map((slot) => (
+                        <button
+                          key={slot._id}
+                          type="button"
+                          onClick={() => navigate(`/booking/${slot._id}`)}
+                          title={`${slot.bioskopId?.name || 'NCC'} • ${slot.studioId?.name || 'Phòng'} (${slot.format})`}
+                          className="px-3.5 py-1.5 rounded-lg bg-[#161B24] hover:bg-rose-600 border border-slate-700 hover:border-rose-500 text-xs sm:text-sm font-semibold text-white transition-colors"
+                        >
+                          {slot.startTime}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

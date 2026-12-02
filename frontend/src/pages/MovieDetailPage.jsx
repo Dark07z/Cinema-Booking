@@ -41,8 +41,8 @@ export default function MovieDetailPage() {
   if (!movie) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
-        <p className="text-slate-400 mb-4">Không tìm thấy thông tin bộ phim này.</p>
-        <Link to="/movies" className="text-rose-400 font-semibold hover:underline">
+        <p className="text-ink-muted mb-4">Không tìm thấy thông tin bộ phim này.</p>
+        <Link to="/movies" className="text-brand-ink font-semibold hover:underline">
           Quay lại danh sách phim
         </Link>
       </div>
@@ -87,14 +87,14 @@ export default function MovieDetailPage() {
   return (
     <div className="min-h-screen pb-16">
       {/* Backdrop Header */}
-      <div className="relative w-full h-[320px] sm:h-[400px] overflow-hidden bg-slate-950">
+      <div className="relative w-full h-[320px] sm:h-[400px] overflow-hidden bg-canvas">
         <div
           className="absolute inset-0 bg-cover bg-center filter brightness-40 blur-sm scale-105"
           style={{
             backgroundImage: `url(${movie.backgroundImage || movie.poster})`,
           }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#10141B] via-[#10141B]/70 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/70 to-transparent" />
       </div>
 
       {/* Main Content Area */}
@@ -102,7 +102,7 @@ export default function MovieDetailPage() {
         <div className="flex flex-col md:flex-row gap-8 items-start">
           {/* Poster & Quick Trailer */}
           <div className="w-full md:w-72 shrink-0 flex flex-col items-center">
-            <div className="w-64 md:w-full aspect-[2/3] rounded-2xl overflow-hidden border-2 border-slate-700/80 shadow-2xl bg-slate-900 relative group">
+            <div className="w-64 md:w-full aspect-[2/3] rounded-2xl overflow-hidden border-2 border-border-strong/80 shadow-2xl bg-well relative group">
               <img
                 src={movie.poster}
                 alt={movie.title}
@@ -111,18 +111,6 @@ export default function MovieDetailPage() {
               <div className="absolute top-3 left-3 z-10">
                 <AgeBadge rating={movie.ageRating} />
               </div>
-
-              {movie.trailer && (
-                <button
-                  onClick={() => setTrailerModalOpen(true)}
-                  className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2 text-white font-semibold text-xs"
-                >
-                  <div className="p-3.5 rounded-full bg-rose-600 text-white shadow-lg shadow-rose-600/50">
-                    <Play className="w-6 h-6 fill-white" />
-                  </div>
-                  <span>Xem Trailer</span>
-                </button>
-              )}
             </div>
 
             {movie.trailer && (
@@ -139,7 +127,7 @@ export default function MovieDetailPage() {
           {/* Movie Meta Information */}
           <div className="flex-1 space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded text-xs font-bold uppercase bg-rose-600/20 text-rose-400 border border-rose-500/30">
+              <span className="px-2.5 py-0.5 rounded text-xs font-bold uppercase bg-brand/20 text-brand-ink border border-brand/30">
                 {movie.status === 'now_showing' ? 'Đang Chiếu' : 'Sắp Chiếu'}
               </span>
               <AgeBadge rating={movie.ageRating} showDesc />
@@ -149,30 +137,30 @@ export default function MovieDetailPage() {
               {movie.title}
             </h1>
             {movie.originalTitle && (
-              <p className="text-base text-slate-400 italic -mt-2">
+              <p className="text-base text-ink-muted italic -mt-2">
                 {movie.originalTitle}
               </p>
             )}
 
             {/* Quick stats pills */}
-            <div className="flex flex-wrap gap-4 text-xs text-slate-300 pt-1">
+            <div className="flex flex-wrap gap-4 text-xs text-ink-soft pt-1">
               <div className="flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-rose-500" />
+                <Clock className="w-4 h-4 text-brand" />
                 <span>{formatDuration(movie.duration)}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-rose-500" />
+                <Calendar className="w-4 h-4 text-brand" />
                 <span>Khởi chiếu: {formatDate(movie.releaseDate)}</span>
               </div>
               {movie.country && (
                 <div className="flex items-center gap-1.5">
-                  <Globe className="w-4 h-4 text-rose-500" />
+                  <Globe className="w-4 h-4 text-brand" />
                   <span>{movie.country}</span>
                 </div>
               )}
               {movie.language && (
                 <div className="flex items-center gap-1.5">
-                  <Film className="w-4 h-4 text-rose-500" />
+                  <Film className="w-4 h-4 text-brand" />
                   <span>{movie.language}</span>
                 </div>
               )}
@@ -184,7 +172,7 @@ export default function MovieDetailPage() {
                 movie.genre.map((g, i) => (
                   <span
                     key={i}
-                    className="px-3 py-1 rounded-lg text-xs font-semibold bg-[#161d2d] border border-slate-700 text-slate-200"
+                    className="px-3 py-1 rounded-lg text-xs font-semibold bg-[#161d2d] border border-border-strong text-ink"
                   >
                     {g}
                   </span>
@@ -192,15 +180,15 @@ export default function MovieDetailPage() {
             </div>
 
             {/* Credits */}
-            <div className="space-y-1.5 text-xs text-slate-300 pt-2 border-t border-slate-800">
+            <div className="space-y-1.5 text-xs text-ink-soft pt-2 border-t border-border-subtle">
               {movie.director && (
                 <p>
-                  <strong className="text-slate-400">Đạo diễn:</strong> {movie.director}
+                  <strong className="text-ink-muted">Đạo diễn:</strong> {movie.director}
                 </p>
               )}
               {movie.cast && movie.cast.length > 0 && (
                 <p>
-                  <strong className="text-slate-400">Diễn viên:</strong>{' '}
+                  <strong className="text-ink-muted">Diễn viên:</strong>{' '}
                   {Array.isArray(movie.cast) ? movie.cast.join(', ') : movie.cast}
                 </p>
               )}
@@ -211,7 +199,7 @@ export default function MovieDetailPage() {
               <h4 className="text-sm font-bold text-white uppercase tracking-wider mb-1.5">
                 Nội dung phim
               </h4>
-              <p className="text-sm text-slate-300 leading-relaxed">
+              <p className="text-sm text-ink-soft leading-relaxed">
                 {movie.description ||
                   'Bộ phim hứa hẹn mang đến những giây phút thăng hoa và kịch tính tuyệt vời cho khán giả yêu điện ảnh tại Trung tâm Chiếu phim PTIT.'}
               </p>
@@ -220,24 +208,24 @@ export default function MovieDetailPage() {
         </div>
 
         {/* ----------------- SHOWTIMES SECTION ----------------- */}
-        <section className="mt-14 pt-8 border-t border-slate-800">
+        <section className="mt-14 pt-8 border-t border-border-subtle">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-xl bg-rose-600/20 text-rose-400 border border-rose-500/30">
+              <div className="p-2 rounded-xl bg-brand/20 text-brand-ink border border-brand/30">
                 <Ticket className="w-5 h-5" />
               </div>
               <div>
                 <h2 className="text-xl font-extrabold text-white tracking-tight">
                   Lịch Chiếu & Đặt Vé
                 </h2>
-                <p className="text-xs text-slate-400">Chọn ngày và khung giờ chiếu phù hợp</p>
+                <p className="text-xs text-ink-muted">Chọn ngày và khung giờ chiếu phù hợp</p>
               </div>
             </div>
           </div>
 
           {/* Date Selector Tabs */}
           {uniqueDates.length === 0 ? (
-            <div className="p-8 text-center bg-[#131926] rounded-2xl border border-slate-800 text-slate-400 text-sm">
+            <div className="p-8 text-center bg-[#131926] rounded-2xl border border-border-subtle text-ink-muted text-sm">
               Hiện chưa có lịch chiếu cho bộ phim này. Vui lòng quay lại sau!
             </div>
           ) : (
@@ -257,8 +245,8 @@ export default function MovieDetailPage() {
                       onClick={() => setSelectedDate(dateStr)}
                       className={`px-6 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
                         isSelected
-                          ? 'bg-rose-600 border-rose-500 text-white font-bold shadow-md shadow-rose-600/20 hover:bg-rose-500'
-                          : 'bg-[#1a1d24] border-slate-700/60 text-white hover:bg-[#222630] hover:border-slate-500'
+                          ? 'bg-brand border-brand text-white font-bold shadow-md shadow-rose-600/20 hover:bg-brand-hover'
+                          : 'bg-[#1a1d24] border-border-strong/60 text-white hover:bg-[#222630] hover:border-slate-500'
                       }`}
                     >
                       {`${day}-${month}-${year}`}
@@ -272,15 +260,15 @@ export default function MovieDetailPage() {
                 {Object.entries(cinemasMap).map(([cid, cinemaGroup]) => (
                   <div
                     key={cid}
-                    className="p-5 rounded-2xl bg-[#121826] border border-slate-800/90 space-y-3"
+                    className="p-5 rounded-2xl bg-surface border border-border-subtle/90 space-y-3"
                   >
                     <div className="flex items-start justify-between">
                       <div>
                         <h4 className="font-bold text-white text-base flex items-center gap-2">
-                          <MapPin className="w-4 h-4 text-rose-500" />
+                          <MapPin className="w-4 h-4 text-brand" />
                           <span>{cinemaGroup.name}</span>
                         </h4>
-                        <p className="text-xs text-slate-400 ml-6">{cinemaGroup.address}</p>
+                        <p className="text-xs text-ink-muted ml-6">{cinemaGroup.address}</p>
                       </div>
                     </div>
 
@@ -289,12 +277,12 @@ export default function MovieDetailPage() {
                         <button
                           key={slot._id}
                           onClick={() => navigate(`/booking/${slot._id}`)}
-                          className="group relative px-4 py-2.5 rounded-xl bg-[#182133] hover:bg-rose-600 border border-slate-700/80 hover:border-rose-500 transition-all flex flex-col items-center"
+                          className="group relative px-4 py-2.5 rounded-xl bg-[#182133] hover:bg-brand border border-border-strong/80 hover:border-brand transition-all flex flex-col items-center"
                         >
                           <span className="text-sm font-extrabold text-white group-hover:text-white">
                             {slot.startTime}
                           </span>
-                          <span className="text-[10px] text-slate-400 group-hover:text-rose-100">
+                          <span className="text-[10px] text-ink-muted group-hover:text-rose-100">
                             {slot.format} • {slot.studioId?.name || 'Phòng'}
                           </span>
                           <span className="text-[10px] font-semibold text-amber-400 group-hover:text-amber-200 mt-0.5">

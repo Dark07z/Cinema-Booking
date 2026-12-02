@@ -47,8 +47,8 @@ export default function HeroBanner({ movies = [] }) {
   };
 
   return (
-    // <div className="relative w-full h-[450px] sm:h-[520px] lg:h-[600px] overflow-hidden bg-slate-950">
-    <div className="relative w-full max-w-[1200px] mx-auto aspect-[21/9] rounded-[28px] overflow-hidden bg-slate-950 mt-6 shadow-xl">
+    // <div className="relative w-full h-[450px] sm:h-[520px] lg:h-[600px] overflow-hidden bg-canvas">
+    <div className="relative w-full max-w-[1200px] mx-auto aspect-[21/9] rounded-[28px] overflow-hidden bg-canvas mt-6 shadow-xl">
       {/* Background with blur and dark gradient */}
       {/* <div
         className="absolute top-0 left-0 w-full h-full bg-center transition-all duration-700 ease-in-out "
@@ -75,22 +75,22 @@ export default function HeroBanner({ movies = [] }) {
             backgroundImage: `url(${currentMovie.backgroundImage || currentMovie.poster})`,
           }}
         /> */}
-      {/* <div className="absolute inset-0 bg-gradient-to-t from-[#10141B] via-[#10141B]/60 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#10141B] via-[#10141B]/70 to-transparent" /> */}
+      {/* <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/60 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/70 to-transparent" /> */}
 
       {/* Slide Navigation Buttons */}
       {bannerMovies.length > 1 && (
         <>
           <button
             onClick={prevSlide}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-black/40 hover:bg-rose-600/80 text-white backdrop-blur-sm border border-white/10 transition-all"
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-black/40 hover:bg-brand/80 text-white backdrop-blur-sm border border-white/10 transition-all"
             aria-label="Previous movie"
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
           <button
             onClick={nextSlide}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-black/40 hover:bg-rose-600/80 text-white backdrop-blur-sm border border-white/10 transition-all"
+            className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-2.5 rounded-full bg-black/40 hover:bg-brand/80 text-white backdrop-blur-sm border border-white/10 transition-all"
             aria-label="Next movie"
           >
             <ChevronRight className="w-6 h-6" />
@@ -104,10 +104,10 @@ export default function HeroBanner({ movies = [] }) {
           {/* Tags */}
           {/* <div className="flex flex-wrap items-center gap-2.5">
             <AgeBadge rating={currentMovie.ageRating} showDesc />
-            <span className="px-2.5 py-0.5 rounded text-xs font-semibold bg-rose-600/20 text-rose-400 border border-rose-500/30">
+            <span className="px-2.5 py-0.5 rounded text-xs font-semibold bg-brand/20 text-brand-ink border border-brand/30">
               {currentMovie.status === 'now_showing' ? 'Đang Chiếu' : 'Sắp Chiếu'}
             </span>
-            <span className="text-xs text-slate-300">
+            <span className="text-xs ext-ink-soft">
               ⏱ {formatDuration(currentMovie.duration)}
             </span>
           </div> */}
@@ -118,18 +118,18 @@ export default function HeroBanner({ movies = [] }) {
           </h1>
 
           {currentMovie.originalTitle && (
-            <p className="text-sm sm:text-base text-slate-300 font-medium italic -mt-2">
+            <p className="text-sm sm:text-base ext-ink-soft font-medium italic -mt-2">
               {currentMovie.originalTitle}
             </p>
           )} */}
 
           {/* Genres */}
-          {/* <div className="flex flex-wrap gap-2 text-xs text-slate-300">
+          {/* <div className="flex flex-wrap gap-2 text-xs ext-ink-soft">
             {Array.isArray(currentMovie.genre) &&
               currentMovie.genre.map((g, i) => (
                 <span
                   key={i}
-                  className="px-2 py-0.5 rounded bg-slate-800/80 border border-slate-700/60"
+                  className="px-2 py-0.5 rounded bg-elevated/80 border border-border-strong/60"
                 >
                   {g}
                 </span>
@@ -137,7 +137,7 @@ export default function HeroBanner({ movies = [] }) {
           </div> */}
 
           {/* Description */}
-          {/* <p className="text-sm text-slate-300 leading-relaxed line-clamp-3 max-w-xl">
+          {/* <p className="text-sm ext-ink-soft leading-relaxed line-clamp-3 max-w-xl">
             {currentMovie.description || 'Trải nghiệm điện ảnh đỉnh cao tại Trung tâm Chiếu phim Quốc gia.'}
           </p> */}
 
@@ -145,7 +145,7 @@ export default function HeroBanner({ movies = [] }) {
           {/* <div className="flex flex-wrap items-center gap-3.5 pt-2">
             <Link
               to={`/movies/${currentMovie._id}`}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white shadow-lg shadow-rose-600/30 transition-all hover:scale-105"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-brand to-rose-700 hover:from-brand-hover hover:to-brand text-white shadow-lg shadow-rose-600/30 transition-all hover:scale-105"
             >
               <Ticket className="w-4 h-4" />
               <span>Đặt Vé Ngay</span>
@@ -163,7 +163,7 @@ export default function HeroBanner({ movies = [] }) {
 
             <Link
               to={`/movies/${currentMovie._id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl font-semibold text-sm text-slate-300 hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl font-semibold text-sm ext-ink-soft hover:text-white transition-colors"
             >
               <Info className="w-4 h-4" />
               <span>Chi tiết</span>
@@ -179,7 +179,7 @@ export default function HeroBanner({ movies = [] }) {
             key={idx}
             onClick={() => setCurrentIndex(idx)}
             className={`h-2 rounded-full transition-all ${
-              idx === currentIndex ? 'w-2 bg-rose-500' : 'w-2 bg-slate-600 hover:bg-slate-400'
+              idx === currentIndex ? 'w-2 bg-brand-hover' : 'w-2 bg-slate-600 hover:bg-slate-400'
             }`}
             aria-label={`Go to slide ${idx + 1}`}
           />

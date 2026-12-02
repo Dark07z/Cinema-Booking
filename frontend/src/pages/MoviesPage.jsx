@@ -47,11 +47,11 @@ export default function MoviesPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 min-h-screen">
       {/* Page Header */}
-      <div className="bg-[#12161E] p-4 border border-[#1E2430] rounded-2xl mb-8">
+      <div className="bg-surface p-4 border border-[#1E2430] rounded-2xl mb-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {/* Search */}
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Tìm theo tên phim..."
@@ -72,7 +72,7 @@ export default function MoviesPage() {
                 setGenre(e.target.value);
                 setPage(1);
               }}
-              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-slate-200 focus:outline-none transition-colors"
+              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-ink focus:outline-none transition-colors"
             >
               <option value=""> Tất cả thể loại </option>
               {genresList.map((g) => (
@@ -91,7 +91,7 @@ export default function MoviesPage() {
                 setStatus(e.target.value);
                 setPage(1);
               }}
-              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-slate-200 focus:outline-none transition-colors"
+              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-ink focus:outline-none transition-colors"
             >
               <option value=""> Trạng thái chiếu </option>
               <option value="now_showing">Phim đang chiếu</option>
@@ -108,7 +108,7 @@ export default function MoviesPage() {
                 setAgeRating(e.target.value);
                 setPage(1);
               }}
-              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-slate-200 focus:outline-none transition-colors"
+              className="w-full px-3.5 py-2.5 bg-[#161B24] border border-[#2A3241] focus:border-[#FF6B63] rounded-xl text-sm text-ink focus:outline-none transition-colors"
             >
               <option value=""> Độ tuổi khán giả </option>
               <option value="P">P - Khán giả mọi lứa tuổi</option>
@@ -125,8 +125,8 @@ export default function MoviesPage() {
       {isLoading ? (
         <LoadingSpinner text="Đang tải danh sách phim..." />
       ) : movies.length === 0 ? (
-        <div className="text-center py-20 bg-[#121826]/40 rounded-2xl border border-slate-800">
-          <p className="text-slate-400 text-sm mb-3">Không tìm thấy bộ phim nào phù hợp.</p>
+        <div className="text-center py-20 bg-surface/40 rounded-2xl border border-border-subtle">
+          <p className="text-ink-muted text-sm mb-3">Không tìm thấy bộ phim nào phù hợp.</p>
           <button
             onClick={() => {
               setSearch('');
@@ -134,7 +134,7 @@ export default function MoviesPage() {
               setStatus('');
               setAgeRating('');
             }}
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 transition-colors"
+            className="px-4 py-2 rounded-xl text-xs font-semibold bg-brand/20 text-brand-ink hover:bg-brand/30 transition-colors"
           >
             Đặt lại bộ lọc
           </button>
@@ -146,9 +146,9 @@ export default function MoviesPage() {
               <Link
                 key={movie._id || movie.id}
                 to={`/movies/${movie._id || movie.id}`}
-                className="group bg-[#131926] border border-slate-800/80 hover:border-rose-500/50 rounded-2xl overflow-hidden shadow-lg transition-all duration-300 hover:-translate-y-1.5 flex flex-col"
+                className="group bg-[#131926] border border-border-subtle/80 hover:border-brand/50 rounded-2xl overflow-hidden shadow-lg transition-all duration-300 hover:-translate-y-1.5 flex flex-col"
               >
-                <div className="relative aspect-[2/3] w-full overflow-hidden bg-slate-900">
+                <div className="relative aspect-[2/3] w-full overflow-hidden bg-well">
                   <img
                     src={movie.poster}
                     alt={movie.title}
@@ -167,25 +167,25 @@ export default function MoviesPage() {
 
                 <div className="p-4 flex flex-col flex-1 justify-between">
                   <div>
-                    <h3 className="font-bold text-sm sm:text-base text-white group-hover:text-rose-400 transition-colors line-clamp-1">
+                    <h3 className="font-bold text-sm sm:text-base text-white group-hover:text-brand-ink transition-colors line-clamp-1">
                       {movie.title}
                     </h3>
-                    <div className="text-xs text-slate-400 space-y-1 my-2">
+                    <div className="text-xs text-ink-muted space-y-1 my-2">
                       <div className="flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-slate-400" />
+                        <Clock className="w-3.5 h-3.5 text-ink-muted" />
                         <span>{formatDuration(movie.duration)}</span>
                       </div>
                       {movie.releaseDate && (
                         <div className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                          <Calendar className="w-3.5 h-3.5 text-ink-muted" />
                           <span>{formatDate(movie.releaseDate)}</span>
                         </div>
                       )}
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-slate-400 truncate max-w-[120px]">
+                  <div className="pt-2 border-t border-border-subtle flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-ink-muted truncate max-w-[120px]">
                       {Array.isArray(movie.genre) ? movie.genre.join(', ') : movie.genre}
                     </span>
                   </div>
@@ -200,17 +200,17 @@ export default function MoviesPage() {
               <button
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#121826] border border-slate-800 disabled:opacity-40 hover:bg-slate-800 text-slate-200 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface border border-border-subtle disabled:opacity-40 hover:bg-elevated text-ink transition-colors"
               >
                 Trang trước
               </button>
-              <span className="text-xs text-slate-400 px-3">
+              <span className="text-xs text-ink-muted px-3">
                 Trang <span className="font-bold text-white">{page}</span> / {totalPages}
               </span>
               <button
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#121826] border border-slate-800 disabled:opacity-40 hover:bg-slate-800 text-slate-200 transition-colors"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-surface border border-border-subtle disabled:opacity-40 hover:bg-elevated text-ink transition-colors"
               >
                 Trang sau
               </button>
