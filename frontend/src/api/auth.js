@@ -21,4 +21,9 @@ export const authApi = {
     const { data } = await api.post('/auth/reset-password', payload);
     return data;
   },
+
+ getMyBookings: async (params = {}) => {
+    const { data } = await api.get('/auth/my-bookings', { params });
+    return data;
+  }
 };
