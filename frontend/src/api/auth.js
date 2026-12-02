@@ -9,10 +9,27 @@ export const authApi = {
     const { data } = await api.post('/auth/login', payload);
     return data;
   },
+   logout: async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      // Ignored
+    }
+  },
   getMe: async () => {
     const { data } = await api.get('/auth/me');
     return data.user;
   },
+  updateProfile: async (payload) => {
+    const { data } = await api.put('/auth/update-profile', payload);
+    return data.user;
+  },
+   changePassword: async (payload) => {
+    const { data } = await api.put('/auth/change-password', payload);
+    return data;
+  },
+
+
   requestPasswordReset: async (email) => {
     const { data } = await api.post('/auth/forgot-password', { email });
     return data;
@@ -25,5 +42,9 @@ export const authApi = {
  getMyBookings: async (params = {}) => {
     const { data } = await api.get('/auth/my-bookings', { params });
     return data;
-  }
+  },
+  getMyMembership: async () => {
+    const { data } = await api.get('/auth/my-membership');
+    return data.membership;
+  },
 };
