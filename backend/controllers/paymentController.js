@@ -186,7 +186,7 @@ exports.createVnpayUrl = async (req, res) => {
       await booking.save();
 
       const transaction = await Transaction.create({
-        transactionCode: `TX-${Date.now()}`,
+        transactionCode: `TX-${Date.now()}-${uuidv4().slice(0, 4).toUpperCase()}`,
         bookingId: booking._id,
         userId: req.user.id,
         amount: 0,
@@ -199,6 +199,16 @@ exports.createVnpayUrl = async (req, res) => {
         await User.findByIdAndUpdate(req.user.id, { $inc: { loyaltyPoints: -booking.discount.pointsUsed } });
       }
 
+      emitSeatUpdate(booking.showtimeId.toString(), {
+        type: "SEATS_BOOKED",
+        showtimeId: booking.showtimeId.toString(),
+        seats: booking.seats.map((s) => ({ _id: s.seatId, code: s.code })),
+      });
+
+      sendTicketConfirmationEmail(booking._id).catch((err) =>
+        console.error("[Email Fire-and-forget Error]:", err.message)
+      );
+
       return res.status(200).json({
         success: true,
         isFree: true,
@@ -210,7 +220,7 @@ exports.createVnpayUrl = async (req, res) => {
 
     const txnRef = `VNP-${Date.now()}-${uuidv4().slice(0, 8).toUpperCase()}`;
     const transaction = await Transaction.create({
-      transactionCode: `TX-${Date.now()}`,
+      transactionCode: `TX-${Date.now()}-${uuidv4().slice(0, 4).toUpperCase()}`,
       bookingId: booking._id,
       userId: req.user.id,
       amount: booking.totalPrice,
@@ -246,7 +256,7 @@ exports.vnpayIpn = async (req, res) => {
       RspCode: result.isValid ? result.rspCode : "97",
       Message: result.message,
     });
-  } catch (error) {
+  } catch {
     res.status(200).json({ RspCode: "99", Message: "Lỗi hệ thống" });
   }
 };

@@ -2,6 +2,10 @@ const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const ForgotPassword = require("../models/ForgotPassword");
+const Booking = require("../models/Booking");
+const { generateRandomNumber } = require("../helpers/generate.helper");
+const { sendPasswordResetOtp } = require("../services/emailService");
+const { consumeStaffActivationOtp } = require("../services/staffService");
 
 // ==========================================
 // YÊU CẦU MÃ ĐẶT LẠI MẬT KHẨU
@@ -407,6 +411,50 @@ exports.getMe = async (req, res) => {
 };
 
 // ==========================================
+// CẬP NHẬT HỒ SƠ CÁ NHÂN (UPDATE PROFILE)
+// ==========================================
+exports.updateProfile = async (req, res) => {
+  try {
+    const allowedFields = ["name", "phone", "dateOfBirth", "gender", "avatar"];
+    const updateData = {};
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    }
+
+    // Kiểm tra SĐT trùng (nếu thay đổi)
+    if (updateData.phone) {
+      const phoneExists = await User.findOne({
+        phone: updateData.phone,
+        _id: { $ne: req.user.id },
+      });
+      if (phoneExists) {
+        return res.status(409).json({ message: "Số điện thoại này đã được sử dụng" });
+      }
+    }
+
+    const user = await User.findByIdAndUpdate(req.user.id, updateData, {
+      new: true,
+      runValidators: true,
+    }).select("-password -refreshToken");
+
+    res.status(200).json({
+      success: true,
+      message: "Cập nhật hồ sơ thành công",
+      user,
+    });
+  } catch (error) {
+    if (error.name === "ValidationError") {
+      const messages = Object.values(error.errors).map((val) => val.message);
+      return res.status(400).json({ success: false, message: messages.join(", ") });
+    }
+    res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+// ==========================================
 // ĐỔI MẬT KHẨU (CHANGE PASSWORD)
 // ==========================================
 exports.changePassword = async (req, res) => {
@@ -442,6 +490,100 @@ exports.changePassword = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Đổi mật khẩu thành công",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+
+// ==========================================
+// LỊCH SỬ ĐẶT VÉ CỦA TÔI (MY BOOKINGS)
+// ==========================================
+exports.myBookings = async (req, res) => {
+  try {
+    const { status, page = 1, limit = 10 } = req.query;
+
+    let query = { userId: req.user.id };
+    if (status) {
+      query.status = status;
+    }
+
+    const pageNumber = parseInt(page, 10);
+    const limitNumber = parseInt(limit, 10);
+    const skip = (pageNumber - 1) * limitNumber;
+
+    const [bookings, totalItems] = await Promise.all([
+      Booking.find(query)
+        .populate({
+          path: "showtimeId",
+          populate: [
+            { path: "movieId", select: "title poster ageRating duration" },
+            { path: "studioId", select: "name screenType" },
+            { path: "bioskopId", select: "name address" },
+          ],
+        })
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limitNumber),
+      Booking.countDocuments(query),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: bookings,
+      page: pageNumber,
+      limit: limitNumber,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limitNumber),
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });
+  }
+};
+
+
+// ==========================================
+// THÔNG TIN THẺ THÀNH VIÊN (MY MEMBERSHIP)
+// ==========================================
+exports.myMembership = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select(
+      "name email phone membershipTier loyaltyPoints totalSpent createdAt"
+    );
+
+    if (!user) {
+      return res.status(404).json({ message: "Không tìm thấy người dùng" });
+    }
+
+    // Tính hạng tiếp theo và số tiền cần chi
+    const tiers = {
+      member: { next: "silver", required: 2000000 },
+      silver: { next: "gold", required: 5000000 },
+      gold: { next: "platinum", required: 10000000 },
+      platinum: { next: null, required: null },
+    };
+
+    const currentTier = tiers[user.membershipTier] || tiers.member;
+    const nextTierInfo = currentTier.next
+      ? {
+          nextTier: currentTier.next,
+          amountNeeded: Math.max(0, currentTier.required - user.totalSpent),
+        }
+      : { nextTier: null, amountNeeded: 0 };
+
+    res.status(200).json({
+      success: true,
+      membership: {
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        tier: user.membershipTier,
+        loyaltyPoints: user.loyaltyPoints,
+        totalSpent: user.totalSpent,
+        memberSince: user.createdAt,
+        ...nextTierInfo,
+      },
     });
   } catch (error) {
     res.status(500).json({ success: false, message: "Đã xảy ra lỗi máy chủ", error: error.message });

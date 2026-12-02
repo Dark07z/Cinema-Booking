@@ -2,6 +2,7 @@ const Transaction = require("../models/Transaction");
 const Booking = require("../models/Booking");
 const Showtime = require("../models/Showtime");
 const User = require("../models/User");
+const { emitSeatUpdate } = require("../socket");
 
 exports.createTransaction = async (req, res) => {
   try {
@@ -122,7 +123,7 @@ exports.getTransactionById = async (req, res) => {
     }
 
     if (
-      transaction.userId._id.toString() !== req.user.id &&
+      transaction.userId?._id?.toString() !== req.user.id &&
       req.user.role !== "admin"
     ) {
       return res
@@ -162,6 +163,7 @@ exports.updateTransactionStatus = async (req, res) => {
       return res.status(404).json({ message: "Không tìm thấy giao dịch" });
     }
 
+    const previousStatus = transaction.status;
     transaction.status = status;
 
     if (status === "success") {
@@ -170,7 +172,7 @@ exports.updateTransactionStatus = async (req, res) => {
 
     await transaction.save();
 
-    if (status === "success") {
+    if (status === "success" && previousStatus !== "success") {
       await Booking.findByIdAndUpdate(transaction.bookingId, {
         status: "confirmed",
       });
@@ -195,6 +197,12 @@ exports.updateTransactionStatus = async (req, res) => {
         const seatIds = booking.seats.map((s) => s.seatId);
         await Showtime.findByIdAndUpdate(booking.showtimeId, {
           $pull: { bookedSeats: { $in: seatIds } },
+        });
+
+        emitSeatUpdate(booking.showtimeId.toString(), {
+          type: "SEATS_RELEASED",
+          showtimeId: booking.showtimeId.toString(),
+          seats: booking.seats.map((s) => ({ _id: s.seatId, code: s.code })),
         });
       }
     }
