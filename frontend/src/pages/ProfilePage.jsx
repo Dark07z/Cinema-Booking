@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { authApi } from '../api/auth';
@@ -99,10 +99,10 @@ export default function ProfilePage() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 min-h-screen">
       <div className="mb-8">
-        <h1 className="text-3xl font-extrabold text-white tracking-tight">
+        <h1 className="text-3xl font-extrabold text-ink tracking-tight">
           Tài Khoản Cá Nhân
         </h1>
-        <p className="text-sm text-slate-400 mt-1">
+        <p className="text-sm text-ink-muted mt-1">
           Quản lý thông tin cá nhân, bảo mật mật khẩu và theo dõi quyền lợi hội viên NCC.
         </p>
       </div>
@@ -114,8 +114,8 @@ export default function ProfilePage() {
             onClick={() => setActiveTab('profile')}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all text-left ${
               activeTab === 'profile'
-                ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/30'
-                : 'bg-[#121826] text-slate-300 hover:bg-slate-800'
+                ? 'bg-brand text-ink shadow-lg shadow-brand/30'
+                : 'bg-surface text-ink-soft hover:bg-elevated-hover'
             }`}
           >
             <User className="w-4 h-4" />
@@ -126,8 +126,8 @@ export default function ProfilePage() {
             onClick={() => setActiveTab('membership')}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all text-left ${
               activeTab === 'membership'
-                ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/30'
-                : 'bg-[#121826] text-slate-300 hover:bg-slate-800'
+                ? 'bg-brand text-ink shadow-lg shadow-brand/30'
+                : 'bg-surface text-ink-soft hover:bg-elevated-hover'
             }`}
           >
             <CreditCard className="w-4 h-4" />
@@ -138,8 +138,8 @@ export default function ProfilePage() {
             onClick={() => setActiveTab('security')}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all text-left ${
               activeTab === 'security'
-                ? 'bg-rose-600 text-white shadow-lg shadow-rose-600/30'
-                : 'bg-[#121826] text-slate-300 hover:bg-slate-800'
+                ? 'bg-brand text-ink shadow-lg shadow-brand/30'
+                : 'bg-surface text-ink-soft hover:bg-elevated-hover'
             }`}
           >
             <Lock className="w-4 h-4" />
@@ -151,14 +151,14 @@ export default function ProfilePage() {
         <div className="lg:col-span-3">
           {/* TAB 1: PROFILE */}
           {activeTab === 'profile' && (
-            <div className="bg-[#121826] border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl">
-              <h3 className="text-lg font-bold text-white mb-6 pb-3 border-b border-slate-800">
+            <div className="bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8 shadow-xl">
+              <h3 className="text-lg font-bold text-ink mb-6 pb-3 border-b border-border-subtle">
                 Chỉnh Sửa Hồ Sơ Cá Nhân
               </h3>
 
               <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-lg">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                     Họ và tên
                   </label>
                   <input
@@ -168,24 +168,24 @@ export default function ProfilePage() {
                       setProfileForm({ ...profileForm, name: e.target.value })
                     }
                     required
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#172033] border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-border-strong text-sm text-ink focus:outline-none focus:border-brand-hover"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                     Email (Không thể thay đổi)
                   </label>
                   <input
                     type="email"
                     value={user?.email || ''}
                     disabled
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#172033]/50 border border-slate-800 text-sm text-slate-400 cursor-not-allowed"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-elevated/50 border border-border-subtle text-sm text-ink-muted cursor-not-allowed"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                     Số điện thoại
                   </label>
                   <input
@@ -194,13 +194,13 @@ export default function ProfilePage() {
                     onChange={(e) =>
                       setProfileForm({ ...profileForm, phone: e.target.value })
                     }
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#172033] border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-border-strong text-sm text-ink focus:outline-none focus:border-brand-hover"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                       Ngày sinh
                     </label>
                     <input
@@ -209,12 +209,12 @@ export default function ProfilePage() {
                       onChange={(e) =>
                         setProfileForm({ ...profileForm, dateOfBirth: e.target.value })
                       }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#172033] border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-border-strong text-sm text-ink focus:outline-none focus:border-brand-hover"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                       Giới tính
                     </label>
                     <select
@@ -222,7 +222,7 @@ export default function ProfilePage() {
                       onChange={(e) =>
                         setProfileForm({ ...profileForm, gender: e.target.value })
                       }
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#172033] border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-border-strong text-sm text-ink focus:outline-none focus:border-brand-hover"
                     >
                       <option value="male">Nam</option>
                       <option value="female">Nữ</option>
@@ -234,7 +234,7 @@ export default function ProfilePage() {
                 <button
                   type="submit"
                   disabled={savingProfile}
-                  className="px-6 py-2.5 rounded-xl font-bold text-sm bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white shadow-lg transition-all flex items-center gap-2 mt-6"
+                  className="px-6 py-2.5 rounded-xl font-bold text-sm bg-brand hover:bg-brand-hover disabled:opacity-50 text-ink shadow-lg transition-all flex items-center gap-2 mt-6"
                 >
                   <Save className="w-4 h-4" />
                   <span>{savingProfile ? 'Đang lưu...' : 'Lưu Thay Đổi'}</span>
@@ -247,40 +247,40 @@ export default function ProfilePage() {
           {activeTab === 'membership' && (
             <div className="space-y-6">
               {/* Membership Card Graphic */}
-              <div className="relative rounded-3xl p-8 bg-gradient-to-tr from-slate-900 via-rose-950 to-slate-900 border border-rose-500/30 shadow-2xl overflow-hidden">
+              <div className="relative rounded-3xl p-8 bg-gradient-to-tr from-well via-rose-950 to-well border border-brand-hover/30 shadow-2xl overflow-hidden">
                 <div className="flex justify-between items-start mb-12">
                   <div>
-                    <p className="text-xs uppercase tracking-widest text-rose-400 font-extrabold">
+                    <p className="text-xs uppercase tracking-widest text-brand-ink font-extrabold">
                       THẺ HỘI VIÊN ĐIỆN TỬ
                     </p>
-                    <h3 className="text-2xl font-extrabold text-white mt-1">
+                    <h3 className="text-2xl font-extrabold text-ink mt-1">
                       {membership?.name || user?.name}
                     </h3>
-                    <p className="text-xs text-slate-400">{membership?.email || user?.email}</p>
+                    <p className="text-xs text-ink-muted">{membership?.email || user?.email}</p>
                   </div>
-                  <div className="px-3.5 py-1.5 rounded-xl border font-extrabold text-xs tracking-wider uppercase bg-amber-500/20 text-amber-300 border-amber-500/40 shadow">
+                  <div className="px-3.5 py-1.5 rounded-xl border font-extrabold text-xs tracking-wider uppercase bg-warning/20 text-warning border-warning/40 shadow">
                     HẠNG {currentTier.toUpperCase()}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-4 border-t border-slate-800">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-4 border-t border-border-subtle">
                   <div>
-                    <span className="text-[11px] text-slate-400 block">Điểm tích lũy:</span>
-                    <span className="font-extrabold text-2xl text-amber-400">
+                    <span className="text-[11px] text-ink-muted block">Điểm tích lũy:</span>
+                    <span className="font-extrabold text-2xl text-warning">
                       {membership?.loyaltyPoints ?? user?.loyaltyPoints ?? 0}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-[11px] text-slate-400 block">Tổng chi tiêu:</span>
-                    <span className="font-extrabold text-lg text-white">
+                    <span className="text-[11px] text-ink-muted block">Tổng chi tiêu:</span>
+                    <span className="font-extrabold text-lg text-ink">
                       {formatCurrency(currentSpent)}
                     </span>
                   </div>
 
                   <div>
-                    <span className="text-[11px] text-slate-400 block">Hội viên từ:</span>
-                    <span className="font-semibold text-xs text-slate-300">
+                    <span className="text-[11px] text-ink-muted block">Hội viên từ:</span>
+                    <span className="font-semibold text-xs text-ink-soft">
                       {formatDate(membership?.memberSince || user?.createdAt)}
                     </span>
                   </div>
@@ -288,14 +288,14 @@ export default function ProfilePage() {
 
                 {/* Progress bar to next tier */}
                 {membership?.nextTier && (
-                  <div className="mt-6 pt-4 border-t border-slate-800/80">
-                    <div className="flex justify-between text-xs text-slate-300 mb-2">
+                  <div className="mt-6 pt-4 border-t border-border-subtle/80">
+                    <div className="flex justify-between text-xs text-ink-soft mb-2">
                       <span>Tiến trình nâng hạng <strong>{membership.nextTier.toUpperCase()}</strong>:</span>
                       <span>Còn thiếu <strong>{formatCurrency(membership.amountNeeded)}</strong></span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-elevated-hover overflow-hidden">
                       <div
-                        className="h-full bg-gradient-to-r from-rose-500 to-amber-500 rounded-full transition-all duration-500"
+                        className="h-full bg-gradient-to-r from-brand-hover to-warning rounded-full transition-all duration-500"
                         style={{ width: `${progressPercent}%` }}
                       />
                     </div>
@@ -304,33 +304,33 @@ export default function ProfilePage() {
               </div>
 
               {/* Tier comparison table */}
-              <div className="bg-[#121826] border border-slate-800 rounded-3xl p-6 sm:p-8">
-                <h4 className="font-bold text-white text-base mb-4">
+              <div className="bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8">
+                <h4 className="font-bold text-ink text-base mb-4">
                   Quyền Lợi Các Hạng Hội Viên NCC
                 </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs text-slate-300">
-                  <div className="p-4 rounded-2xl bg-[#172033] border border-slate-700/60">
-                    <span className="font-extrabold text-white block mb-1">MEMBER</span>
-                    <p className="text-slate-400 text-[11px] mb-2">Đăng ký mới</p>
-                    <ul className="space-y-1 text-slate-300">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs text-ink-soft">
+                  <div className="p-4 rounded-2xl bg-elevated border border-border-strong/60">
+                    <span className="font-extrabold text-ink block mb-1">MEMBER</span>
+                    <p className="text-ink-muted text-[11px] mb-2">Đăng ký mới</p>
+                    <ul className="space-y-1 text-ink-soft">
                       <li>• Tích điểm 5% giá vé</li>
                       <li>• Tặng bắp nước sinh nhật</li>
                     </ul>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-[#172033] border border-slate-500/60">
-                    <span className="font-extrabold text-slate-200 block mb-1">SILVER</span>
-                    <p className="text-slate-400 text-[11px] mb-2">Chi tiêu từ 2.000.000đ</p>
-                    <ul className="space-y-1 text-slate-300">
+                  <div className="p-4 rounded-2xl bg-elevated border border-border-strong/60">
+                    <span className="font-extrabold text-ink-soft block mb-1">SILVER</span>
+                    <p className="text-ink-muted text-[11px] mb-2">Chi tiêu từ 2.000.000đ</p>
+                    <ul className="space-y-1 text-ink-soft">
                       <li>• Tích điểm 7% giá vé</li>
                       <li>• Giảm 10% bắp nước</li>
                     </ul>
                   </div>
 
-                  <div className="p-4 rounded-2xl bg-amber-950/20 border border-amber-500/40">
-                    <span className="font-extrabold text-amber-400 block mb-1">GOLD</span>
-                    <p className="text-slate-400 text-[11px] mb-2">Chi tiêu từ 5.000.000đ</p>
-                    <ul className="space-y-1 text-slate-300">
+                  <div className="p-4 rounded-2xl bg-amber-950/20 border border-warning/40">
+                    <span className="font-extrabold text-warning block mb-1">GOLD</span>
+                    <p className="text-ink-muted text-[11px] mb-2">Chi tiêu từ 5.000.000đ</p>
+                    <ul className="space-y-1 text-ink-soft">
                       <li>• Tích điểm 10% giá vé</li>
                       <li>• Tặng 2 vé 2D miễn phí</li>
                       <li>• Giảm 15% bắp nước</li>
@@ -339,8 +339,8 @@ export default function ProfilePage() {
 
                   <div className="p-4 rounded-2xl bg-purple-950/20 border border-purple-500/40">
                     <span className="font-extrabold text-purple-300 block mb-1">PLATINUM</span>
-                    <p className="text-slate-400 text-[11px] mb-2">Chi tiêu từ 10.000.000đ</p>
-                    <ul className="space-y-1 text-slate-300">
+                    <p className="text-ink-muted text-[11px] mb-2">Chi tiêu từ 10.000.000đ</p>
+                    <ul className="space-y-1 text-ink-soft">
                       <li>• Tích điểm 15% giá vé</li>
                       <li>• Tặng 4 vé 2D/3D miễn phí</li>
                       <li>• Lối đi ưu tiên tại quầy</li>
@@ -353,14 +353,14 @@ export default function ProfilePage() {
 
           {/* TAB 3: SECURITY / CHANGE PASSWORD */}
           {activeTab === 'security' && (
-            <div className="bg-[#121826] border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl">
-              <h3 className="text-lg font-bold text-white mb-6 pb-3 border-b border-slate-800">
+            <div className="bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8 shadow-xl">
+              <h3 className="text-lg font-bold text-ink mb-6 pb-3 border-b border-border-subtle">
                 Đổi Mật Khẩu
               </h3>
 
               <form onSubmit={handleChangePassword} className="space-y-4 max-w-lg">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                     Mật khẩu hiện tại *
                   </label>
                   <input
@@ -373,12 +373,12 @@ export default function ProfilePage() {
                       })
                     }
                     required
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#172033] border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-border-strong text-sm text-ink focus:outline-none focus:border-brand-hover"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                     Mật khẩu mới *
                   </label>
                   <input
@@ -392,12 +392,12 @@ export default function ProfilePage() {
                     }
                     placeholder="Tối thiểu 6 ký tự"
                     required
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#172033] border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-border-strong text-sm text-ink focus:outline-none focus:border-brand-hover"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  <label className="block text-xs font-semibold text-ink-soft mb-1.5">
                     Xác nhận mật khẩu mới *
                   </label>
                   <input
@@ -410,14 +410,14 @@ export default function ProfilePage() {
                       })
                     }
                     required
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#172033] border border-slate-700 text-sm text-white focus:outline-none focus:border-rose-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-elevated border border-border-strong text-sm text-ink focus:outline-none focus:border-brand-hover"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={savingPassword}
-                  className="px-6 py-2.5 rounded-xl font-bold text-sm bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white shadow-lg transition-all flex items-center gap-2 mt-6"
+                  className="px-6 py-2.5 rounded-xl font-bold text-sm bg-brand hover:bg-brand-hover disabled:opacity-50 text-ink shadow-lg transition-all flex items-center gap-2 mt-6"
                 >
                   <Lock className="w-4 h-4" />
                   <span>{savingPassword ? 'Đang đổi...' : 'Cập Nhật Mật Khẩu'}</span>

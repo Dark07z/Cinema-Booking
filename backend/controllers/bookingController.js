@@ -78,6 +78,13 @@ const getBookingById = async (req, res) => {
       return res.status(404).json({ success: false, message: "Không tìm thấy thông tin đặt vé" });
     }
 
+    const ownerId = booking.userId?._id?.toString() || booking.userId?.toString();
+    const isOwner = ownerId === req.user.id;
+    const isPrivileged = req.user.role === "admin" || req.user.role === "staff";
+    if (!isOwner && !isPrivileged) {
+      return res.status(403).json({ success: false, message: "Bạn không có quyền xem đơn đặt vé này" });
+    }
+
     res.status(200).json({ success: true, data: booking });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -158,14 +165,22 @@ const createBooking = async (req, res) => {
     if (existingUserPending.length > 0) {
       const oldSeatIds = [];
       const oldBookingIds = [];
+      const oldSeats = [];
       for (const oldBooking of existingUserPending) {
         oldBookingIds.push(oldBooking._id);
         oldSeatIds.push(...oldBooking.seats.map((s) => s.seatId));
+        oldSeats.push(...oldBooking.seats.map((s) => ({ _id: s.seatId, code: s.code })));
       }
       await Promise.all([
         Booking.updateMany({ _id: { $in: oldBookingIds } }, { $set: { status: "cancelled" } }),
         Showtime.findByIdAndUpdate(showtimeId, { $pull: { bookedSeats: { $in: oldSeatIds } } }),
       ]);
+
+      emitSeatUpdate(showtimeId, {
+        type: "SEATS_RELEASED",
+        showtimeId,
+        seats: oldSeats,
+      });
     }
 
     const updatedShowtime = await Showtime.findOneAndUpdate(

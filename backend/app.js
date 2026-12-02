@@ -16,9 +16,16 @@ const adminRoutes = require("./routes/adminRoutes");
 
 const app = express();
 
+const allowedOrigins = (process.env.CORS_ORIGIN || process.env.CLIENT_URL || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.allowedOrigins = allowedOrigins;
+
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || process.env.CLIENT_URL,
+    origin: allowedOrigins.length > 0 ? allowedOrigins : true,
     credentials: true,
   })
 );

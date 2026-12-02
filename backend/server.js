@@ -4,14 +4,14 @@ const app = require("./app");
 const connectDB = require("./config/db");
 const cron = require("node-cron");
 const cleanupExpiredBookings = require("./utils/seatHoldCleanup");
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 5000;
 const { initSocket } = require("./socket");
 
 connectDB();
 
 const server = http.createServer(app);
 
-const io = initSocket(server, app.allowedOrigins);
+initSocket(server, app.allowedOrigins);
 console.log("Socket.io Real-Time đã hoạt động");
 
 cron.schedule("* * * * *", cleanupExpiredBookings);

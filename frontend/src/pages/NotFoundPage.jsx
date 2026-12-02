@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Film, Home, Ticket } from 'lucide-react';
+import { Home, Ticket } from 'lucide-react';
 
 export default function NotFoundPage() {
   return (

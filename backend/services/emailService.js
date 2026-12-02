@@ -1,4 +1,7 @@
 const nodemailer = require("nodemailer");
+const qrcode = require("qrcode");
+const Booking = require("../models/Booking");
+const Transaction = require("../models/Transaction");
 
 const createTransporter = () => {
   const user = process.env.EMAIL_USER;
@@ -24,8 +27,8 @@ exports.sendPasswordResetOtp = async (email, otp) => {
     from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
     to: email,
     subject: "Mã xác minh đặt lại mật khẩu",
-    text: `Mã xác minh của bạn là ${otp}. Mã có hiệu lực trong 10 phút. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.`,
-    html: `<p>Mã xác minh đặt lại mật khẩu của bạn:</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${otp}</p><p>Mã có hiệu lực trong 10 phút. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.</p>`,
+    text: `Mã xác minh của bạn là ${otp}. Mã có hiệu lực trong 5 phút. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.`,
+    html: `<p>Mã xác minh đặt lại mật khẩu của bạn:</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${otp}</p><p>Mã có hiệu lực trong 5 phút. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này.</p>`,
   });
 };
 
@@ -45,7 +48,6 @@ exports.sendStaffActivationOtp = async (email, otp) => {
 
 async function generateQRCodeDataUrl(payload) {
   try {
-    const qrcode = require("qrcode");
     const dataString = typeof payload === "string" ? payload : JSON.stringify(payload);
     return await qrcode.toDataURL(dataString, {
       errorCorrectionLevel: "M",

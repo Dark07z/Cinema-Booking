@@ -23,7 +23,7 @@ const transactionSchema = new mongoose.Schema(
     },
     paymentMethod: {
       type: String,
-      enum: ["vnpay", "momo", "zalopay", "cash"],
+      enum: ["vnpay", "momo", "zalopay", "cash", "points"],
       required: [true, "Phương thức thanh toán là bắt buộc"],
     },
     status: {
