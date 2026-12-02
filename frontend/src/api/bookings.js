@@ -15,4 +15,15 @@ export const bookingApi = {
     const { data } = await api.put(`/bookings/${id}/cancel`);
     return data;
   },
+
+  getBookingByCode: async (code) => {
+    const { data } = await api.get(`/bookings/code/${encodeURIComponent(code)}`);
+    return data.data;
+  },
+
+  checkInBooking: async (codeOrPayload) => {
+    const payload = typeof codeOrPayload === 'string' ? { code: codeOrPayload } : codeOrPayload;
+    const { data } = await api.post('/bookings/check-in', payload);
+    return data;
+  },
 };
