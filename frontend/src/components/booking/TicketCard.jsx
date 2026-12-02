@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 import { formatCurrency, formatDateWithDay } from '../../utils/formatters';
 import AgeBadge from '../common/AgeBadge';
 
@@ -121,6 +122,29 @@ export default function TicketCard({ booking }) {
             </span>
           </div>
         </div>
+      </div>
+
+      <div className="relative hidden md:flex flex-col items-center justify-between w-6 py-3 -my-3">
+        <div className="w-6 h-6 rounded-full bg-canvas -mt-3 border-b border-border-strong/80" />
+        <div className="w-0.5 h-full border-r-2 border-dashed border-border-strong" />
+        <div className="w-6 h-6 rounded-full bg-canvas -mb-3 border-t border-border-strong/80" />
+      </div>
+
+      <div className="p-6 bg-well border-t md:border-t-0 md:border-l border-border-subtle flex flex-col items-center justify-center text-center shrink-0 min-w-[180px]">
+        <div className="p-2.5 bg-white rounded-xl shadow-md mb-2">
+          <QRCodeSVG
+            value={booking.bookingCode || 'PTIT-UNKNOWN'}
+            size={100}
+            level="H"
+            includeMargin={false}
+          />
+        </div>
+        <p className="text-[11px] font-mono text-ink-soft font-bold mb-1">
+          {booking.bookingCode}
+        </p>
+        <p className="text-[10px] text-ink-muted max-w-[130px]">
+          Xuất trình mã này tại quầy hoặc cửa soát vé
+        </p>
       </div>
     </div>
   );
