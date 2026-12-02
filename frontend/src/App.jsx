@@ -38,7 +38,7 @@ const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
 
 export default function App() {
   const location = useLocation();
-  const { token, updateUser, logout } = useAuthStore();
+  const { user,token, updateUser, logout } = useAuthStore();
 
   const isAdminRoute = location.pathname.startsWith('/admin');
 
@@ -92,7 +92,18 @@ export default function App() {
         <div className="flex-1">
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              <Route path="/" element={<HomePage />} />
+              <Route
+                path="/"
+                element={
+                  user?.role === 'admin' ? (
+                    <Navigate to="/admin/dashboard" replace />
+                  ) : user?.role === 'staff' ? (
+                    <Navigate to="/staff/check-in" replace />
+                  ) : (
+                    <HomePage />
+                  )
+                }
+              />
               <Route path="/movies" element={<MoviesPage />} />
               <Route path="/movies/:id" element={<MovieDetailPage />} />
               <Route path="/showtimes" element={<ShowtimesPage />} />
