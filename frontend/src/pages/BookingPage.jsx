@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { showtimeApi } from '../api/showtimes';
 import { useAuthStore } from '../store/authStore';
+import { getSocket } from '../utils/socket';
 import BookingHeader from '../components/booking/BookingHeader';
 import SeatMap from '../components/booking/SeatMap';
 import BookingSidebar from '../components/booking/BookingSidebar';
@@ -13,21 +14,73 @@ import { MAX_SEATS_PER_BOOKING } from '../constants/booking';
 export default function BookingPage() {
   const { showtimeId } = useParams();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
 
   const [selectedSeats, setSelectedSeats] = useState([]);
+  const [hasEditedSeats, setHasEditedSeats] = useState(false);
   const [currentStep] = useState(1);
+
+  const currentUserId = user?._id || user?.id;
 
   const { data: showtime, isLoading: loadingShowtime } = useQuery({
     queryKey: ['showtime', showtimeId],
     queryFn: () => showtimeApi.getShowtimeById(showtimeId),
   });
 
-  const { data: seatData, isLoading: loadingSeats } = useQuery({
+  const {
+    data: seatData,
+    isLoading: loadingSeats,
+    refetch: refetchSeats,
+  } = useQuery({
     queryKey: ['showtime-seats', showtimeId],
     queryFn: () => showtimeApi.getSeatAvailability(showtimeId),
     refetchInterval: currentStep === 1 ? 30000 : false,
   });
+
+  useEffect(() => {
+    if (!showtimeId) return;
+
+    const socket = getSocket();
+    socket.emit('join_showtime', showtimeId);
+
+    const handleSeatUpdate = (payload) => {
+      refetchSeats();
+
+      if (payload?.type === 'SEATS_LOCKED' && payload.userId !== currentUserId) {
+        const lockedCodes = payload.seats?.map((s) => s.code) || [];
+        setSelectedSeats((prev) => {
+          const conflicts = prev.filter((s) => lockedCodes.includes(s.code));
+          if (conflicts.length > 0) {
+            toast.error(
+              `Ghế ${conflicts.map((c) => c.code).join(', ')} vừa có người khác giữ chỗ!`,
+              { id: 'seat-conflict' }
+            );
+            return prev.filter((s) => !lockedCodes.includes(s.code));
+          }
+          return prev;
+        });
+      }
+    };
+
+    socket.on('seat_updated', handleSeatUpdate);
+
+    return () => {
+      socket.emit('leave_showtime', showtimeId);
+      socket.off('seat_updated', handleSeatUpdate);
+    };
+  }, [showtimeId, refetchSeats, currentUserId]);
+
+  const restoredSeats = useMemo(() => {
+    return (seatData?.myPendingBooking?.seats || []).map((s) => ({
+      _id: s.seatId,
+      code: s.code,
+      price: s.price,
+    }));
+  }, [seatData?.myPendingBooking]);
+
+  const activeSelectedSeats = hasEditedSeats || selectedSeats.length > 0
+    ? selectedSeats
+    : restoredSeats;
 
   if (loadingShowtime || loadingSeats) {
     return <LoadingSpinner text="Đang tải sơ đồ phòng chiếu..." />;
@@ -50,20 +103,23 @@ export default function BookingPage() {
   const seatsList = seatData?.seats || [];
 
   const handleToggleSeat = (seat) => {
-    const isAlreadySelected = selectedSeats.some((s) => s.code === seat.code);
+    const baseSelection = activeSelectedSeats;
+    const isAlreadySelected = baseSelection.some((s) => s.code === seat.code);
+    setHasEditedSeats(true);
+
     if (isAlreadySelected) {
-      setSelectedSeats(selectedSeats.filter((s) => s.code !== seat.code));
+      setSelectedSeats(baseSelection.filter((s) => s.code !== seat.code));
       return;
     }
 
-    if (selectedSeats.length >= MAX_SEATS_PER_BOOKING) {
+    if (baseSelection.length >= MAX_SEATS_PER_BOOKING) {
       toast.error(`Bạn chỉ có thể chọn tối đa ${MAX_SEATS_PER_BOOKING} ghế cho mỗi lần đặt vé.`);
       return;
     }
-    setSelectedSeats([...selectedSeats, seat]);
+    setSelectedSeats([...baseSelection, seat]);
   };
 
-  const ticketTotalPrice = selectedSeats.reduce((sum, s) => sum + (s.price || 0), 0);
+  const ticketTotalPrice = activeSelectedSeats.reduce((sum, s) => sum + (s.price || 0), 0);
 
   const handleConfirmSeats = () => {
     if (!isAuthenticated) {
@@ -72,7 +128,7 @@ export default function BookingPage() {
       return;
     }
 
-    if (selectedSeats.length === 0) {
+    if (activeSelectedSeats.length === 0) {
       toast.error('Vui lòng chọn ít nhất 1 ghế.');
     }
   };
@@ -93,14 +149,14 @@ export default function BookingPage() {
           <div className="lg:col-span-3">
             <SeatMap
               seats={seatsList}
-              selectedSeats={selectedSeats}
+              selectedSeats={activeSelectedSeats}
               onToggleSeat={handleToggleSeat}
             />
           </div>
 
           <div className="lg:col-span-1">
             <BookingSidebar
-              selectedSeats={selectedSeats}
+              selectedSeats={activeSelectedSeats}
               showtime={showtime}
               ticketTotalPrice={ticketTotalPrice}
               isSubmitting={false}
