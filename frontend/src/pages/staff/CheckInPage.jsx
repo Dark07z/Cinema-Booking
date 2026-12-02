@@ -1,16 +1,38 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
-import { AlertTriangle, Camera, Keyboard, QrCode, RotateCcw, Search, Zap } from 'lucide-react';
+import {
+  AlertTriangle,
+  Camera,
+  Keyboard,
+  QrCode,
+  RotateCcw,
+  Search,
+  XCircle,
+  Zap,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
+import { bookingApi } from '../../api/bookings';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import CheckInResultCard from '../../components/booking/CheckInResultCard';
 
 export default function CheckInPage() {
   const [activeMode, setActiveMode] = useState('camera');
   const [code, setCode] = useState('');
-  const [autoCheckIn, setAutoCheckIn] = useState(false);
+  const [booking, setBooking] = useState(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isCheckingIn, setIsCheckingIn] = useState(false);
+  const [checkInSuccess, setCheckInSuccess] = useState(false);
+  const [isAlreadyCheckedIn, setIsAlreadyCheckedIn] = useState(false);
+  const [notFoundError, setNotFoundError] = useState(null);
   const [cameraError, setCameraError] = useState(null);
-  const [scannedCode, setScannedCode] = useState('');
+  const [autoCheckIn, setAutoCheckIn] = useState(false);
 
   const scannerRef = useRef(null);
+  const autoCheckInRef = useRef(autoCheckIn);
+
+  useEffect(() => {
+    autoCheckInRef.current = autoCheckIn;
+  }, [autoCheckIn]);
 
   const stopScanner = useCallback(async () => {
     if (scannerRef.current) {
@@ -27,8 +49,74 @@ export default function CheckInPage() {
     }
   }, []);
 
+  const handleConfirmCheckIn = useCallback(async (targetBooking) => {
+    const targetCode = targetBooking?.bookingCode;
+    if (!targetCode) return;
+
+    setIsCheckingIn(true);
+    try {
+      const res = await bookingApi.checkInBooking(targetCode);
+      setBooking(res.data);
+      setCheckInSuccess(true);
+      setIsAlreadyCheckedIn(false);
+      toast.success(res.message || 'Check-in thành công!');
+    } catch (err) {
+      const status = err.response?.status;
+      const resData = err.response?.data;
+      if (status === 409) {
+        setIsAlreadyCheckedIn(true);
+        if (resData?.data) {
+          setBooking(resData.data);
+        }
+        toast.error(resData?.message || 'Cảnh báo: Vé này đã được check-in trước đó!', {
+          duration: 6000,
+        });
+      } else {
+        toast.error(resData?.message || 'Lỗi khi xác nhận check-in.');
+      }
+    } finally {
+      setIsCheckingIn(false);
+    }
+  }, []);
+
+  const verifyTicket = useCallback(
+    async (searchCode) => {
+      const cleaned = searchCode?.trim().toUpperCase();
+      if (!cleaned) {
+        toast.error('Vui lòng nhập hoặc quét mã đặt vé.');
+        return;
+      }
+
+      await stopScanner();
+      setNotFoundError(null);
+      setBooking(null);
+      setCheckInSuccess(false);
+      setIsAlreadyCheckedIn(false);
+      setIsSearching(true);
+
+      try {
+        const data = await bookingApi.getBookingByCode(cleaned);
+        setBooking(data);
+
+        if (data.checkIn?.isDone) {
+          setIsAlreadyCheckedIn(true);
+          toast.error('Cảnh báo: Vé này đã được check-in trước đó!', { duration: 5000 });
+        } else if (autoCheckInRef.current && data.status === 'confirmed') {
+          await handleConfirmCheckIn(data);
+        }
+      } catch (err) {
+        const msg = err.response?.data?.message || `Không tìm thấy đơn đặt vé với mã: ${cleaned}`;
+        setNotFoundError(msg);
+        toast.error(msg);
+      } finally {
+        setIsSearching(false);
+      }
+    },
+    [stopScanner, handleConfirmCheckIn]
+  );
+
   useEffect(() => {
-    if (activeMode !== 'camera' || scannedCode) {
+    if (activeMode !== 'camera' || booking || notFoundError) {
       return undefined;
     }
 
@@ -55,8 +143,8 @@ export default function CheckInPage() {
             const cleaned = decodedText.trim().toUpperCase();
             if (!cleaned) return;
             setCode(cleaned);
-            setScannedCode(cleaned);
             toast.success(`Đã quét mã: ${cleaned}`);
+            await verifyTicket(cleaned);
           },
           () => {}
         );
@@ -80,7 +168,7 @@ export default function CheckInPage() {
       clearTimeout(timer);
       stopScanner();
     };
-  }, [activeMode, scannedCode, stopScanner]);
+  }, [activeMode, booking, notFoundError, stopScanner, verifyTicket]);
 
   const handleModeChange = (mode) => {
     setCameraError(null);
@@ -90,17 +178,18 @@ export default function CheckInPage() {
     setActiveMode(mode);
   };
 
-  const handleRestartScanner = () => {
-    setCameraError(null);
-    setScannedCode('');
+  const handleReset = () => {
     setCode('');
+    setBooking(null);
+    setNotFoundError(null);
+    setCheckInSuccess(false);
+    setIsAlreadyCheckedIn(false);
+    setCameraError(null);
   };
 
   const handleManualSearch = (e) => {
     e.preventDefault();
-    if (!code.trim()) {
-      toast.error('Vui lòng nhập mã đặt vé.');
-    }
+    verifyTicket(code);
   };
 
   return (
@@ -161,7 +250,7 @@ export default function CheckInPage() {
         </button>
       </div>
 
-      {activeMode === 'camera' && !scannedCode && (
+      {activeMode === 'camera' && !booking && !notFoundError && !isSearching && (
         <div className="bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8 shadow-xl mb-8 flex flex-col items-center">
           {cameraError ? (
             <div className="text-center py-6 space-y-3">
@@ -194,23 +283,6 @@ export default function CheckInPage() {
         </div>
       )}
 
-      {scannedCode && (
-        <div className="bg-surface border border-success/30 rounded-3xl p-6 shadow-xl mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-xs uppercase tracking-wider text-ink-muted font-bold">Mã QR vừa quét</p>
-            <p className="text-xl font-mono font-bold text-success mt-1">{scannedCode}</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleRestartScanner}
-            className="px-4 py-2.5 rounded-xl bg-elevated hover:bg-elevated-hover border border-border-strong text-xs font-bold text-ink flex items-center gap-2 self-start sm:self-auto"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>Quét Mã Khác</span>
-          </button>
-        </div>
-      )}
-
       {activeMode === 'manual' && (
         <div className="bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8 shadow-xl mb-8">
           <form onSubmit={handleManualSearch} className="flex flex-col sm:flex-row gap-3">
@@ -227,12 +299,50 @@ export default function CheckInPage() {
 
             <button
               type="submit"
-              className="px-8 py-3.5 rounded-2xl font-bold text-sm bg-emerald-600 hover:bg-success text-ink shadow-lg shadow-emerald-600/30 transition-all shrink-0 flex items-center justify-center gap-2"
+              disabled={isSearching}
+              className="px-8 py-3.5 rounded-2xl font-bold text-sm bg-emerald-600 hover:bg-success text-ink shadow-lg shadow-emerald-600/30 transition-all disabled:opacity-50 shrink-0 flex items-center justify-center gap-2"
             >
-              Kiểm Tra Vé
+              {isSearching ? (
+                <div className="w-5 h-5 border-2 border-ink border-t-transparent rounded-full animate-spin" />
+              ) : (
+                'Kiểm Tra Vé'
+              )}
             </button>
           </form>
         </div>
+      )}
+
+      {isSearching && (
+        <div className="py-12">
+          <LoadingSpinner text="Đang truy xuất thông tin vé từ hệ thống..." />
+        </div>
+      )}
+
+      {notFoundError && !isSearching && (
+        <div className="bg-rose-950/30 border border-rose-500/40 rounded-3xl p-8 text-center mb-8">
+          <XCircle className="w-16 h-16 text-rose-400 mx-auto mb-3" />
+          <h3 className="text-xl font-bold text-ink mb-2">Không Hợp Lệ / Không Tìm Thấy</h3>
+          <p className="text-sm text-rose-300 mb-6">{notFoundError}</p>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="px-6 py-2.5 rounded-xl bg-elevated hover:bg-elevated-hover text-ink text-xs font-bold border border-border-strong transition-colors inline-flex items-center gap-2"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            <span>Quét Hoặc Nhập Lại</span>
+          </button>
+        </div>
+      )}
+
+      {booking && !isSearching && (
+        <CheckInResultCard
+          booking={booking}
+          isAlreadyCheckedIn={isAlreadyCheckedIn}
+          isConfirmed={checkInSuccess}
+          isCheckingIn={isCheckingIn}
+          onConfirmCheckIn={() => handleConfirmCheckIn(booking)}
+          onReset={handleReset}
+        />
       )}
     </div>
   );
