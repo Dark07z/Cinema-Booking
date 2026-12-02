@@ -13,10 +13,11 @@ import { formatCurrency, formatDate } from '../utils/formatters';
 import toast from 'react-hot-toast';
 
 export default function ProfilePage() {
-  const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get('tab') || 'profile';
-
-  const [activeTab, setActiveTab] = useState(initialTab);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const activeTab = ['profile', 'membership', 'security'].includes(requestedTab)
+    ? requestedTab
+    : 'profile';
   const { user, updateUser } = useAuthStore();
 
   // Profile Form state
@@ -96,6 +97,18 @@ export default function ProfilePage() {
   const nextTarget = tierLimits[currentTier] || 2000000;
   const progressPercent = Math.min(100, Math.round((currentSpent / nextTarget) * 100));
 
+  const handleTabChange = (tab) => {
+    setSearchParams((currentParams) => {
+      const nextParams = new URLSearchParams(currentParams);
+      if (tab === 'profile') {
+        nextParams.delete('tab');
+      } else {
+        nextParams.set('tab', tab);
+      }
+      return nextParams;
+    });
+  };
+
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 min-h-screen">
       <div className="mb-8">
@@ -111,7 +124,7 @@ export default function ProfilePage() {
         {/* Left Tabs Navigation */}
         <div className="lg:col-span-1 space-y-2">
           <button
-            onClick={() => setActiveTab('profile')}
+            onClick={() => handleTabChange('profile')}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all text-left ${
               activeTab === 'profile'
                 ? 'bg-brand text-ink shadow-lg shadow-brand/30'
@@ -123,7 +136,7 @@ export default function ProfilePage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('membership')}
+            onClick={() => handleTabChange('membership')}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all text-left ${
               activeTab === 'membership'
                 ? 'bg-brand text-ink shadow-lg shadow-brand/30'
@@ -135,7 +148,7 @@ export default function ProfilePage() {
           </button>
 
           <button
-            onClick={() => setActiveTab('security')}
+            onClick={() => handleTabChange('security')}
             className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-semibold transition-all text-left ${
               activeTab === 'security'
                 ? 'bg-brand text-ink shadow-lg shadow-brand/30'
