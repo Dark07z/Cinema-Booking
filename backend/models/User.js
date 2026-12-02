@@ -52,7 +52,8 @@ const userSchema = new mongoose.Schema(
     loyaltyPoints: { type: Number, default: 0 },
     totalSpent: { type: Number, default: 0 },
 
-    refreshToken: { type: String, default: null, select: false }, 
+    refreshToken: { type: String, default: null, select: false },
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true }
 );
