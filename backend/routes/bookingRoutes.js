@@ -8,6 +8,7 @@ const {
   getBookingByCode,
   createBooking,
   cancelBooking,
+  adminCancelBooking,
   deleteBooking,
   confirmCheckIn,
 } = require("../controllers/bookingController");
@@ -23,6 +24,8 @@ router.get("/", protect, requireAdmin, getBookings);
 router.get("/:id", protect, getBookingById);
 
 router.put("/:id/cancel", protect, cancelBooking);
+
+router.put("/:id/admin-cancel", protect, requireAdmin, adminCancelBooking);
 
 router.delete("/:id", protect, requireAdmin, deleteBooking);
 

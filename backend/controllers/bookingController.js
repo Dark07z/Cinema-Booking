@@ -13,6 +13,7 @@ const { vnStartOfDay, vnEndOfDay } = require("../utils/vnDate");
 const {
   expirePendingTransactions,
   releaseSeatsAndUpdateBooking,
+  reverseUserRewardAfterRefund,
 } = require("../services/bookingLifecycleService");
 
 const MAX_SEATS_PER_BOOKING = 8;
@@ -441,12 +442,151 @@ const cancelBooking = async (req, res) => {
   }
 };
 
-const deleteBooking = async (req, res) => {
+const adminCancelBooking = async (req, res) => {
   try {
-    const booking = await Booking.findByIdAndDelete(req.params.id);
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: "ID đơn đặt vé không hợp lệ" });
+    }
+
+    const booking = await Booking.findById(req.params.id);
     if (!booking) {
       return res.status(404).json({ success: false, message: "Không tìm thấy thông tin đặt vé" });
     }
+
+    if (["cancelled", "expired"].includes(booking.status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Đơn đặt vé đã ở trạng thái "${booking.status}", không cần hủy thêm.`,
+      });
+    }
+
+    if (booking.checkIn?.isDone) {
+      return res.status(400).json({
+        success: false,
+        message: "Vé đã được soát vào phòng chiếu (Check-in). Không thể hủy hoặc hoàn tiền.",
+      });
+    }
+
+    const reason =
+      (typeof req.body?.reason === "string" && req.body.reason.trim()) ||
+      "Quản trị viên hủy đơn & hoàn vé";
+
+    const wasPaidStatus = booking.status === "confirmed" || booking.status === "overbooked";
+    const originalStatus = booking.status;
+
+    if (wasPaidStatus) {
+      const successTxs = await Transaction.find({
+        bookingId: booking._id,
+        status: "success",
+      });
+
+      const refundedAmount = successTxs.reduce((sum, tx) => sum + (tx.amount || 0), 0);
+
+      if (successTxs.length > 0) {
+        await Transaction.updateMany(
+          { bookingId: booking._id, status: "success" },
+          {
+            $set: {
+              status: "refunded",
+              refundedAt: new Date(),
+              refundedBy: req.user.id,
+              adminNote: reason,
+            },
+          }
+        );
+      }
+
+      await releaseSeatsAndUpdateBooking(booking, {
+        targetStatus: "cancelled",
+        cancelReason: reason,
+      });
+
+      await reverseUserRewardAfterRefund({
+        booking,
+        userId: booking.userId,
+        amount: refundedAmount,
+      });
+
+      await expirePendingTransactions(booking._id, {
+        status: "expired",
+        note: reason,
+      });
+    } else {
+      await releaseSeatsAndUpdateBooking(booking, {
+        targetStatus: "cancelled",
+        cancelReason: reason,
+      });
+
+      await expirePendingTransactions(booking._id, {
+        status: "expired",
+        note: reason,
+      });
+    }
+
+    const populated = await Booking.findById(booking._id).populate(BOOKING_POPULATE);
+
+    res.status(200).json({
+      success: true,
+      message:
+        originalStatus === "overbooked"
+          ? "Đã hủy đơn trùng ghế (overbooked), chuyển giao dịch sang hoàn tiền & hoàn tác điểm."
+          : wasPaidStatus
+          ? "Đã hủy vé đã thanh toán, giải phóng ghế, đánh dấu hoàn tiền & hoàn tác điểm."
+          : "Đã hủy đơn giữ chỗ và giải phóng ghế.",
+      data: populated,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const deleteBooking = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: "ID đơn đặt vé không hợp lệ" });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy thông tin đặt vé" });
+    }
+
+    if (booking.status === "confirmed") {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Không thể xóa cứng đơn vé đã thanh toán (confirmed). Vui lòng dùng chức năng Hủy & Hoàn vé trước.",
+      });
+    }
+
+    const financialTx = await Transaction.exists({
+      bookingId: booking._id,
+      status: { $in: ["success", "refunded"] },
+    });
+    if (financialTx) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Đơn đặt vé có giao dịch tài chính (success/refunded), không thể xóa để bảo toàn lịch sử đối soát.",
+      });
+    }
+
+    if (booking.status === "pending") {
+      const seatIds = (booking.seats || []).map((s) => s.seatId).filter(Boolean);
+      if (seatIds.length > 0) {
+        await Showtime.findByIdAndUpdate(booking.showtimeId, {
+          $pull: { bookedSeats: { $in: seatIds } },
+        });
+        emitSeatUpdate(booking.showtimeId.toString(), {
+          type: "SEATS_RELEASED",
+          showtimeId: booking.showtimeId.toString(),
+          seats: booking.seats.map((s) => ({ _id: s.seatId, code: s.code })),
+        });
+      }
+    }
+
+    await Transaction.deleteMany({ bookingId: booking._id, status: { $nin: ["success", "refunded"] } });
+    await Booking.findByIdAndDelete(booking._id);
 
     res.status(200).json({ success: true, message: "Xóa thông tin đặt vé thành công" });
   } catch (error) {
@@ -515,6 +655,7 @@ module.exports = {
   getBookingByCode,
   createBooking,
   cancelBooking,
+  adminCancelBooking,
   deleteBooking,
   confirmCheckIn,
 };
