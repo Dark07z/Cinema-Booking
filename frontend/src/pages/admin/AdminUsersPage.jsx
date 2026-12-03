@@ -8,7 +8,6 @@ import {
   Search,
   Award,
   Trash2,
-  RefreshCw,
   AlertCircle,
   Mail,
   UserPlus,
@@ -173,13 +172,6 @@ export default function AdminUsersPage() {
               <span>Cấp tài khoản Staff</span>
             </button>
           )}
-          <button
-            onClick={() => refetch()}
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#141a29] border border-slate-700 text-slate-200 hover:border-slate-500 flex items-center gap-2 transition-colors"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Làm mới</span>
-          </button>
         </div>
       </div>
 
