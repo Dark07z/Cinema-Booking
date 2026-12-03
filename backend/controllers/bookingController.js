@@ -1,14 +1,26 @@
+const mongoose = require("mongoose");
 const Booking = require("../models/Booking");
 const Showtime = require("../models/Showtime");
 const Seat = require("../models/Seat");
+const User = require("../models/User");
+const Movie = require("../models/Movie");
+const Transaction = require("../models/Transaction");
+require("../models/Studio");
+require("../models/Bioskop");
 const generateBookingCode = require("../utils/generateBookingCode");
 const { emitSeatUpdate } = require("../socket");
+const { vnStartOfDay, vnEndOfDay } = require("../utils/vnDate");
+const {
+  expirePendingTransactions,
+  releaseSeatsAndUpdateBooking,
+} = require("../services/bookingLifecycleService");
 
 const MAX_SEATS_PER_BOOKING = 8;
 const DEFAULT_HOLD_MINUTES = 7;
 
 const BOOKING_POPULATE = [
-  { path: "userId", select: "name email phone" },
+  { path: "userId", select: "name email phone membershipTier" },
+  { path: "checkIn.staffId", select: "name email" },
   {
     path: "showtimeId",
     populate: [
@@ -18,6 +30,10 @@ const BOOKING_POPULATE = [
     ],
   },
 ];
+
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 function isPastShowtime(date, startTime) {
   const showtimeDate = new Date(date);
@@ -41,30 +57,145 @@ function calculateSeatDetails(seatDocs, showtime) {
   }));
 }
 
+function pickPrimaryTransaction(txList = []) {
+  if (!txList.length) return null;
+  return (
+    txList.find((t) => t.status === "success") ||
+    txList.find((t) => t.status === "refunded") ||
+    txList.find((t) => t.status === "pending") ||
+    txList[0]
+  );
+}
+
 const getBookings = async (req, res) => {
   try {
-    const { status, page = 1, limit = 20 } = req.query;
-    const query = status ? { status } : {};
-    const pageNumber = parseInt(page, 10);
-    const limitNumber = parseInt(limit, 10);
+    const {
+      status,
+      checkInStatus,
+      bioskopId,
+      dateFrom,
+      dateTo,
+      search,
+      page = 1,
+      limit = 15,
+    } = req.query;
+
+    const query = {};
+    if (status) query.status = status;
+
+    if (checkInStatus === "checked_in") {
+      query["checkIn.isDone"] = true;
+    } else if (checkInStatus === "not_checked_in") {
+      query["checkIn.isDone"] = { $ne: true };
+    }
+
+    if (dateFrom || dateTo) {
+      const range = {};
+      if (dateFrom && /^\d{4}-\d{2}-\d{2}$/.test(dateFrom)) {
+        range.$gte = vnStartOfDay(dateFrom);
+      }
+      if (dateTo && /^\d{4}-\d{2}-\d{2}$/.test(dateTo)) {
+        range.$lte = vnEndOfDay(dateTo);
+      }
+      if (Object.keys(range).length > 0) {
+        query.createdAt = range;
+      }
+    }
+
+    if (bioskopId && bioskopId !== "all" && mongoose.Types.ObjectId.isValid(bioskopId)) {
+      const showtimeIds = await Showtime.find({ bioskopId }).distinct("_id");
+      query.showtimeId = { $in: showtimeIds };
+    }
+
+    if (search && search.trim()) {
+      const safe = escapeRegex(search.trim());
+      const regex = { $regex: safe, $options: "i" };
+
+      const [matchedUsers, matchedMovies] = await Promise.all([
+        User.find({ $or: [{ name: regex }, { email: regex }, { phone: regex }] }).distinct("_id"),
+        Movie.find({ $or: [{ title: regex }, { originalTitle: regex }] }).distinct("_id"),
+      ]);
+
+      let matchedShowtimeIds = [];
+      if (matchedMovies.length > 0) {
+        const showtimeFilter = { movieId: { $in: matchedMovies } };
+        if (query.showtimeId?.$in) {
+          showtimeFilter._id = { $in: query.showtimeId.$in };
+        }
+        matchedShowtimeIds = await Showtime.find(showtimeFilter).distinct("_id");
+      }
+
+      query.$or = [
+        { bookingCode: regex },
+        ...(matchedUsers.length > 0 ? [{ userId: { $in: matchedUsers } }] : []),
+        ...(matchedShowtimeIds.length > 0 ? [{ showtimeId: { $in: matchedShowtimeIds } }] : []),
+      ];
+    }
+
+    const pageNumber = Math.max(1, parseInt(page, 10) || 1);
+    const limitNumber = Math.min(100, Math.max(1, parseInt(limit, 10) || 15));
     const skip = (pageNumber - 1) * limitNumber;
 
-    const [bookings, totalItems] = await Promise.all([
+    const [bookings, totalItems, statusCounts, checkedInCount] = await Promise.all([
       Booking.find(query)
         .populate(BOOKING_POPULATE)
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limitNumber),
       Booking.countDocuments(query),
+      Booking.aggregate([
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+      Booking.countDocuments({ status: "confirmed", "checkIn.isDone": true }),
     ]);
+
+    const bookingIds = bookings.map((b) => b._id);
+    const transactions = bookingIds.length
+      ? await Transaction.find({ bookingId: { $in: bookingIds } })
+          .select("bookingId transactionCode status paymentMethod amount vnpayTxnRef vnpayTransactionNo vnpayBankCode vnpayResponseCode paymentDate createdAt")
+          .sort({ createdAt: -1 })
+          .lean()
+      : [];
+
+    const txByBookingMap = new Map();
+    for (const tx of transactions) {
+      const key = String(tx.bookingId);
+      if (!txByBookingMap.has(key)) txByBookingMap.set(key, []);
+      txByBookingMap.get(key).push(tx);
+    }
+
+    const enrichedBookings = bookings.map((b) => {
+      const obj = b.toObject();
+      const txList = txByBookingMap.get(String(b._id)) || [];
+      obj.latestTransaction = pickPrimaryTransaction(txList);
+      obj.transactionCount = txList.length;
+      return obj;
+    });
+
+    const summary = {
+      total: 0,
+      confirmed: 0,
+      pending: 0,
+      cancelled: 0,
+      expired: 0,
+      overbooked: 0,
+      checkedIn: checkedInCount,
+    };
+    for (const row of statusCounts) {
+      summary.total += row.count;
+      if (row._id && summary[row._id] !== undefined) {
+        summary[row._id] = row.count;
+      }
+    }
 
     res.status(200).json({
       success: true,
-      data: bookings,
+      data: enrichedBookings,
       page: pageNumber,
       limit: limitNumber,
       totalItems,
-      totalPages: Math.ceil(totalItems / limitNumber),
+      totalPages: Math.max(1, Math.ceil(totalItems / limitNumber)),
+      summary,
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -73,19 +204,33 @@ const getBookings = async (req, res) => {
 
 const getBookingById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: "ID đơn đặt vé không hợp lệ" });
+    }
+
     const booking = await Booking.findById(req.params.id).populate(BOOKING_POPULATE);
     if (!booking) {
       return res.status(404).json({ success: false, message: "Không tìm thấy thông tin đặt vé" });
     }
 
     const ownerId = booking.userId?._id?.toString() || booking.userId?.toString();
-    const isOwner = ownerId === req.user.id;
-    const isPrivileged = req.user.role === "admin" || req.user.role === "staff";
-    if (!isOwner && !isPrivileged) {
+    const isAllowed =
+      ownerId === req.user.id ||
+      req.user.role === "admin" ||
+      req.user.role === "staff";
+    if (!isAllowed) {
       return res.status(403).json({ success: false, message: "Bạn không có quyền xem đơn đặt vé này" });
     }
 
-    res.status(200).json({ success: true, data: booking });
+    const txList = await Transaction.find({ bookingId: booking._id })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const data = booking.toObject();
+    data.latestTransaction = pickPrimaryTransaction(txList);
+    data.transactions = txList;
+
+    res.status(200).json({ success: true, data });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -170,12 +315,27 @@ const createBooking = async (req, res) => {
       const oldSeats = [];
       for (const oldBooking of existingUserPending) {
         oldBookingIds.push(oldBooking._id);
-        oldSeatIds.push(...oldBooking.seats.map((s) => s.seatId));
-        oldSeats.push(...oldBooking.seats.map((s) => ({ _id: s.seatId, code: s.code })));
+        for (const s of oldBooking.seats) {
+          oldSeatIds.push(s.seatId);
+          oldSeats.push({ _id: s.seatId, code: s.code });
+        }
       }
       await Promise.all([
-        Booking.updateMany({ _id: { $in: oldBookingIds } }, { $set: { status: "cancelled" } }),
+        Booking.updateMany(
+          { _id: { $in: oldBookingIds } },
+          {
+            $set: {
+              status: "cancelled",
+              cancelledAt: new Date(),
+              cancelReason: "Khách thay đổi lựa chọn ghế trên cùng suất chiếu",
+            },
+          }
+        ),
         Showtime.findByIdAndUpdate(showtimeId, { $pull: { bookedSeats: { $in: oldSeatIds } } }),
+        expirePendingTransactions(oldBookingIds, {
+          status: "expired",
+          note: "Khách tạo đơn giữ ghế mới cho cùng suất chiếu",
+        }),
       ]);
 
       emitSeatUpdate(showtimeId, {
@@ -239,6 +399,10 @@ const createBooking = async (req, res) => {
 
 const cancelBooking = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: "ID đơn đặt vé không hợp lệ" });
+    }
+
     const booking = await Booking.findById(req.params.id);
     if (!booking) {
       return res.status(404).json({ success: false, message: "Không tìm thấy thông tin đặt vé" });
@@ -257,18 +421,14 @@ const cancelBooking = async (req, res) => {
       });
     }
 
-    booking.status = "cancelled";
-    await booking.save();
-
-    const seatIds = booking.seats.map((s) => s.seatId);
-    await Showtime.findByIdAndUpdate(booking.showtimeId, {
-      $pull: { bookedSeats: { $in: seatIds } },
+    await releaseSeatsAndUpdateBooking(booking, {
+      targetStatus: "cancelled",
+      cancelReason: isAdmin ? "Admin hủy đơn đang giữ chỗ" : "Khách hàng hủy giữ chỗ",
     });
 
-    emitSeatUpdate(booking.showtimeId.toString(), {
-      type: "SEATS_RELEASED",
-      showtimeId: booking.showtimeId.toString(),
-      seats: booking.seats.map((s) => ({ _id: s.seatId, code: s.code })),
+    await expirePendingTransactions(booking._id, {
+      status: "expired",
+      note: "Đơn đặt vé bị hủy trước khi hoàn tất thanh toán",
     });
 
     res.status(200).json({
