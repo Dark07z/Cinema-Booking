@@ -58,15 +58,15 @@ exports.requireAdmin = (req, res, next) => {
 };
 
 // ==========================================
-// 3. MIDDLEWARE REQUIRE STAFF OR ADMIN
+// 3. MIDDLEWARE REQUIRE STAFF ONLY
 // ==========================================
 exports.requireStaff = (req, res, next) => {
-  if (req.user && (req.user.role === "staff" || req.user.role === "admin")) {
+  if (req.user && req.user.role === "staff") {
     next();
   } else {
     return res.status(403).json({
       success: false,
-      message: "Truy cập bị từ chối, chỉ dành cho Nhân viên hoặc Quản trị viên",
+      message: "Truy cập bị từ chối, chỉ dành riêng cho Nhân viên (Staff)",
     });
   }
 };

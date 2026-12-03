@@ -93,7 +93,9 @@ const getBookingById = async (req, res) => {
 
 const getBookingByCode = async (req, res) => {
   try {
-    const booking = await Booking.findOne({ bookingCode: req.params.code }).populate(BOOKING_POPULATE);
+    const bookingCode =
+      typeof req.params.code === "string" ? req.params.code.trim().toUpperCase() : "";
+    const booking = await Booking.findOne({ bookingCode }).populate(BOOKING_POPULATE);
     if (!booking) {
       return res.status(404).json({ success: false, message: "Không tìm thấy đơn đặt vé với mã này" });
     }

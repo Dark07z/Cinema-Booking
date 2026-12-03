@@ -201,7 +201,7 @@ export default function CheckInPage() {
             <span>Soát Vé Cửa Rạp (Check-in)</span>
           </h1>
           <p className="text-sm text-ink-muted mt-1">
-            Dành cho Nhân viên & Quản trị: Quét mã QR hoặc nhập mã vé để xác thực và khóa vé chống tái sử dụng.
+            Dành riêng cho Nhân viên (Staff): Quét mã QR hoặc nhập mã vé để xác thực và khóa vé chống tái sử dụng.
           </p>
         </div>
 
@@ -338,7 +338,8 @@ export default function CheckInPage() {
         <CheckInResultCard
           booking={booking}
           isAlreadyCheckedIn={isAlreadyCheckedIn}
-          isConfirmed={checkInSuccess}
+          isConfirmed={booking.status === 'confirmed'}
+          isCheckInSuccess={checkInSuccess}
           isCheckingIn={isCheckingIn}
           onConfirmCheckIn={() => handleConfirmCheckIn(booking)}
           onReset={handleReset}

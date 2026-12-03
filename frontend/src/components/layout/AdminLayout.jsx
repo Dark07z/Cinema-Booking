@@ -7,7 +7,6 @@ import {
   Building2,
   Ticket,
   CreditCard,
-  QrCode,
   ArrowLeft,
   ShieldAlert,
   Users,
@@ -45,7 +44,6 @@ export default function AdminLayout() {
     { name: 'Quản lý Đặt vé', path: '/admin/bookings', icon: Ticket },
     { name: 'Giao dịch VNPay', path: '/admin/transactions', icon: CreditCard },
     { name: 'Quản lý Người dùng', path: '/admin/users', icon: Users },
-    { name: 'Soát vé tại rạp', path: '/staff/check-in', icon: QrCode },
   ];
 
   return (

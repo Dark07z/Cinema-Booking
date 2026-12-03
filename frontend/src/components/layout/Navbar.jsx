@@ -5,13 +5,13 @@ import {
   User as UserIcon,
   LogOut,
   ShieldCheck,
-  QrCode,
   ChevronDown,
   Menu,
   X,
   CreditCard,
   Award,
 } from 'lucide-react';
+import { authApi } from '../../api/auth';
 import { useAuthStore } from '../../store/authStore';
 
 export default function Navbar() {
@@ -20,10 +20,13 @@ export default function Navbar() {
   const location = useLocation();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isStaff = user?.role === 'staff';
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await authApi.logout();
     logout();
     setDropdownOpen(false);
+    setMobileMenuOpen(false);
     navigate('/');
   };
 
@@ -101,13 +104,19 @@ export default function Navbar() {
                   <div className="text-xs font-semibold text-slate-200 truncate max-w-[120px]">
                     {user.name}
                   </div>
-                  <div
-                    className={`inline-block text-[10px] px-1.5 py-0.5 rounded border font-semibold uppercase tracking-wider ${getTierColor(
-                      user.membershipTier
-                    )}`}
-                  >
-                    {user.membershipTier || 'MEMBER'}
-                  </div>
+                  {isStaff ? (
+                    <div className="inline-block text-[10px] px-1.5 py-0.5 rounded border font-semibold uppercase tracking-wider bg-emerald-950 text-emerald-300 border-emerald-500/40">
+                      STAFF
+                    </div>
+                  ) : (
+                    <div
+                      className={`inline-block text-[10px] px-1.5 py-0.5 rounded border font-semibold uppercase tracking-wider ${getTierColor(
+                        user.membershipTier
+                      )}`}
+                    >
+                      {user.membershipTier || 'MEMBER'}
+                    </div>
+                  )}
                 </div>
                 <ChevronDown className="w-4 h-4 text-slate-400" />
               </button>
@@ -117,47 +126,39 @@ export default function Navbar() {
                   className="absolute right-0 mt-2 w-60 bg-[#141a29] border border-slate-700/80 rounded-xl shadow-2xl py-2 z-50"
                   onClick={() => setDropdownOpen(false)}
                 >
-                  <div className="px-4 py-2 border-b border-slate-800">
+                  <div className={`px-4 py-2 ${!isStaff ? 'border-b border-slate-800' : ''}`}>
                     <p className="text-xs text-slate-400">Đăng nhập với tư cách</p>
                     <p className="text-sm font-semibold text-white truncate">{user.email}</p>
-                    <div className="mt-1 flex items-center gap-2 text-xs text-amber-400 font-medium">
-                      <Award className="w-3.5 h-3.5" />
-                      <span>{user.loyaltyPoints || 0} điểm tích lũy</span>
-                    </div>
+                    {!isStaff && (
+                      <div className="mt-1 flex items-center gap-2 text-xs text-amber-400 font-medium">
+                        <Award className="w-3.5 h-3.5" />
+                        <span>{user.loyaltyPoints || 0} điểm tích lũy</span>
+                      </div>
+                    )}
                   </div>
 
-                  <div className="py-1">
-                    <Link
-                      to="/my-bookings"
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-800/60"
-                    >
-                      <Ticket className="w-4 h-4 text-rose-400" />
-                      <span>Vé của tôi</span>
-                    </Link>
-                    <Link
-                      to="/profile?tab=membership"
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-800/60"
-                    >
-                      <CreditCard className="w-4 h-4 text-amber-400" />
-                      <span>Thẻ thành viên</span>
-                    </Link>
-                    <Link
-                      to="/profile"
-                      className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-800/60"
-                    >
-                      <UserIcon className="w-4 h-4 text-sky-400" />
-                      <span>Tài khoản cá nhân</span>
-                    </Link>
-                  </div>
-
-                  {(user.role === 'staff' || user.role === 'admin') && (
-                    <div className="py-1 border-t border-slate-800">
+                  {!isStaff && (
+                    <div className="py-1">
                       <Link
-                        to="/staff/check-in"
-                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-emerald-400 hover:bg-slate-800/60"
+                        to="/my-bookings"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-800/60"
                       >
-                        <QrCode className="w-4 h-4" />
-                        <span>Soát vé tại rạp</span>
+                        <Ticket className="w-4 h-4 text-rose-400" />
+                        <span>Vé của tôi</span>
+                      </Link>
+                      <Link
+                        to="/profile?tab=membership"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-800/60"
+                      >
+                        <CreditCard className="w-4 h-4 text-amber-400" />
+                        <span>Thẻ thành viên</span>
+                      </Link>
+                      <Link
+                        to="/profile"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-800/60"
+                      >
+                        <UserIcon className="w-4 h-4 text-sky-400" />
+                        <span>Tài khoản cá nhân</span>
                       </Link>
                     </div>
                   )}
@@ -239,7 +240,7 @@ export default function Navbar() {
               Quản trị Admin
             </Link>
           )}
-          {(user?.role === 'staff' || user?.role === 'admin') && (
+          {isStaff && (
             <Link
               to="/staff/check-in"
               onClick={() => setMobileMenuOpen(false)}

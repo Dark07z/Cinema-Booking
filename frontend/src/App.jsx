@@ -136,7 +136,7 @@ export default function App() {
               <Route
                 path="/staff/check-in"
                 element={
-                  <ProtectedRoute allowedRoles={['staff', 'admin']}>
+                  <ProtectedRoute allowedRoles={['staff']}>
                     <CheckInPage />
                   </ProtectedRoute>
                 }
