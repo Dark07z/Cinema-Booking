@@ -1,5 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, RefreshCw } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { transactionApi } from '../../api/transactions';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
 import { formatCurrency, formatDate } from '../../utils/formatters';
@@ -40,12 +42,30 @@ const getStatusBadge = (status) => {
 };
 
 export default function AdminTransactionsPage() {
+  const queryClient = useQueryClient();
+  const [updatingId, setUpdatingId] = useState(null);
+
   const { data, isLoading, refetch, isFetching } = useQuery({
     queryKey: ['admin-transactions'],
     queryFn: () => transactionApi.getAllTransactions({ limit: 50 }),
   });
 
   const transactions = data?.data || [];
+
+  const handleUpdateStatus = async (id, newStatus) => {
+    setUpdatingId(id);
+    try {
+      await transactionApi.updateTransactionStatus(id, newStatus);
+      toast.success(`Đã cập nhật trạng thái giao dịch -> ${newStatus}`);
+      queryClient.invalidateQueries({ queryKey: ['admin-transactions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-bookings'] });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Lỗi khi cập nhật trạng thái');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -87,6 +107,7 @@ export default function AdminTransactionsPage() {
                   <th className="py-3.5 px-4">Phương Thức</th>
                   <th className="py-3.5 px-4 text-center">Trạng Thái</th>
                   <th className="py-3.5 px-4">Thời Gian</th>
+                  <th className="py-3.5 px-4 text-right">Thay Đổi Trạng Thái</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle/70 text-sm">
@@ -121,12 +142,26 @@ export default function AdminTransactionsPage() {
                     <td className="py-3.5 px-4 text-xs text-ink-muted">
                       {formatDate(tx.createdAt)}
                     </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <select
+                        value={tx.status}
+                        disabled={updatingId === tx._id}
+                        onChange={(e) => handleUpdateStatus(tx._id, e.target.value)}
+                        className="px-2.5 py-1.5 rounded-lg bg-elevated border border-border-strong text-xs font-medium text-ink focus:outline-none focus:border-info cursor-pointer disabled:opacity-50"
+                      >
+                        <option value="pending">pending (Chờ)</option>
+                        <option value="success">success (Thành công)</option>
+                        <option value="failed">failed (Thất bại)</option>
+                        <option value="refunded">refunded (Hoàn tiền)</option>
+                        <option value="expired">expired (Hết hạn)</option>
+                      </select>
+                    </td>
                   </tr>
                 ))}
 
                 {transactions.length === 0 && (
                   <tr>
-                    <td colSpan="7" className="py-16 text-center text-ink-muted">
+                    <td colSpan="8" className="py-16 text-center text-ink-muted">
                       Chưa có giao dịch nào.
                     </td>
                   </tr>
