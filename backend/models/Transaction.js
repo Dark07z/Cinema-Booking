@@ -37,6 +37,15 @@ const transactionSchema = new mongoose.Schema(
     vnpayTransactionNo: { type: String },
     vnpayResponseCode: { type: String },
     vnpayBankCode: { type: String },
+    vnpayPayDate: { type: String },
+
+    adminNote: { type: String, default: null },
+    refundedAt: { type: Date, default: null },
+    refundedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
 
     gatewayResponse: {
       type: mongoose.Schema.Types.Mixed,
@@ -46,5 +55,8 @@ const transactionSchema = new mongoose.Schema(
 );
 
 transactionSchema.index({ vnpayTxnRef: 1 });
+transactionSchema.index({ bookingId: 1 });
+transactionSchema.index({ status: 1, createdAt: -1 });
+transactionSchema.index({ userId: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Transaction", transactionSchema);

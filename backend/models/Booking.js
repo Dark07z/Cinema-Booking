@@ -48,6 +48,14 @@ const bookingSchema = new mongoose.Schema(
       time: { type: Date, default: null },
       staffId: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     },
+    cancelledAt: {
+      type: Date,
+      default: null,
+    },
+    cancelReason: {
+      type: String,
+      default: null,
+    },
     expiresAt: {
       type: Date,
       required: true,
