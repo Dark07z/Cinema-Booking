@@ -1,5 +1,8 @@
 import { useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { authApi } from '../../api/auth';
 import { useAuthStore } from '../../store/authStore';
 import {
   LayoutDashboard,
@@ -10,6 +13,7 @@ import {
   CreditCard,
   Users,
   ArrowLeft,
+  LogOut,
   Menu,
   X,
 } from 'lucide-react';
@@ -25,9 +29,27 @@ const MENU_ITEMS = [
 ];
 
 export default function AdminLayout() {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
   const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await authApi.logout();
+    } finally {
+      logout();
+      queryClient.clear();
+      setMobileNavOpen(false);
+      setLoggingOut(false);
+      toast.success('Đã đăng xuất');
+      navigate('/login', { replace: true });
+    }
+  };
 
   if (!isAuthenticated || user?.role !== 'admin') {
     return (
@@ -109,9 +131,20 @@ export default function AdminLayout() {
           })}
         </nav>
 
-        <div className="mt-6 pt-3 border-t border-admin-border text-[11px] text-admin-ink-muted">
-          <p className="font-medium text-admin-ink-soft truncate">{user?.name || 'Admin'}</p>
-          <p className="truncate">{user?.email}</p>
+        <div className="mt-6 pt-3 border-t border-admin-border space-y-3 text-[11px] text-admin-ink-muted">
+          <div>
+            <p className="font-medium text-admin-ink-soft truncate">{user?.name || 'Admin'}</p>
+            <p className="truncate">{user?.email}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium bg-admin-elevated border border-admin-border text-admin-ink-soft hover:text-admin-accent-ink hover:border-admin-accent/50 disabled:opacity-50 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            <span>{loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}</span>
+          </button>
         </div>
       </aside>
 
