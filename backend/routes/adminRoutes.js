@@ -25,6 +25,7 @@ router.post(
 router.get("/users", protect, requireAdmin, adminController.getAllUsers);
 router.put("/users/:id/role", protect, requireAdmin, adminController.updateUserRole);
 router.put("/users/:id/points", protect, requireAdmin, adminController.updateUserPoints);
+router.put("/users/:id/lock", protect, requireAdmin, adminController.setUserLock);
 router.delete("/users/:id", protect, requireAdmin, adminController.deleteUser);
 
 module.exports = router;

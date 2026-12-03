@@ -40,9 +40,9 @@ exports.sendStaffActivationOtp = async (email, otp) => {
   await transporter.sendMail({
     from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
     to: email,
-    subject: "Kích hoạt tài khoản nhân viên NCC Cinema",
+    subject: "Kích hoạt tài khoản nhân viên PTIT Cinema",
     text: `Mã kích hoạt tài khoản của bạn là ${otp}. Mã có hiệu lực trong 10 phút. Mở ${activationUrl} để thiết lập mật khẩu. Nếu bạn không mong đợi email này, hãy bỏ qua.`,
-    html: `<p>Mã kích hoạt tài khoản nhân viên NCC Cinema:</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${otp}</p><p>Mã có hiệu lực trong 10 phút.</p><p><a href="${activationUrl}">Mở trang kích hoạt tài khoản</a> để thiết lập mật khẩu.</p><p>Nếu bạn không mong đợi email này, hãy bỏ qua.</p>`,
+    html: `<p>Mã kích hoạt tài khoản nhân viên PTIT Cinema:</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${otp}</p><p>Mã có hiệu lực trong 10 phút.</p><p><a href="${activationUrl}">Mở trang kích hoạt tài khoản</a> để thiết lập mật khẩu.</p><p>Nếu bạn không mong đợi email này, hãy bỏ qua.</p>`,
   });
 };
 

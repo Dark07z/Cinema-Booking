@@ -23,6 +23,13 @@ exports.protect = async (req, res, next) => {
     const decoded = jwt.verify(token, process.env.JWT_SECRET); //jwt.verify() dùng để xác thực token JWT. Nó kiểm tra xem token có hợp lệ và chưa hết hạn hay không. Nếu hợp lệ, nó giải mã token và trả về payload (thông tin người dùng) đã được mã hóa trong token.
     req.user = await User.findById(decoded.id).select("-password -refreshToken"); // gán vào req.user để controller hoặc middleware tiếp theo có thể truy cập thông tin người dùng. .select("-password -refreshToken") loại bỏ các trường password và refreshToken khỏi kết quả truy vấn, nhằm bảo vệ thông tin nhạy cảm của người dùng.
 
+     if (req.user?.isLocked) {
+      return res.status(403).json({
+        success: false,
+        message: "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.",
+      });
+    }
+
     if (
       !req.user ||
       req.user.status !== "active" ||

@@ -42,6 +42,15 @@ const userSchema = new mongoose.Schema(
       enum: ["active", "inactive"],
       default: "active",
     },
+     isLocked: {
+      type: Boolean,
+      default: false,
+    },
+    tokenVersion: { 
+      type: Number,
+      default: 0,
+      min: 0,
+    },
 
     // Membership
     membershipTier: {

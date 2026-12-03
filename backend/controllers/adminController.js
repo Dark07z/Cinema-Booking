@@ -527,6 +527,59 @@ exports.updateUserPoints = async (req, res) => {
   }
 };
 
+exports.setUserLock = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { isLocked } = req.body || {};
+
+    if (typeof isLocked !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "Trạng thái khóa tài khoản không hợp lệ",
+      });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy tài khoản",
+      });
+    }
+
+    if (!["user", "staff"].includes(user.role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Chỉ có thể khóa hoặc mở khóa tài khoản người dùng và nhân viên",
+      });
+    }
+
+    if (user.isLocked !== isLocked) {
+      user.isLocked = isLocked;
+      user.tokenVersion += 1;
+      if (isLocked) {
+        user.refreshToken = null;
+      }
+      await user.save();
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: isLocked ? "Đã khóa tài khoản" : "Đã mở khóa tài khoản",
+      data: {
+        _id: user._id,
+        isLocked: user.isLocked,
+      },
+    });
+  } catch (error) {
+    console.error("Cập nhật trạng thái khóa tài khoản thất bại:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Không thể cập nhật trạng thái khóa tài khoản",
+    });
+  }
+};
+
 exports.deleteUser = async (req, res) => {
   try {
     const { id } = req.params;

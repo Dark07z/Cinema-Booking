@@ -269,6 +269,12 @@ exports.login = async (req, res) => {
     if (!isPasswordMatch) {
       return res.status(401).json({ message: "Mật khẩu không chính xác" });
     }
+     if (user.isLocked) {
+      return res.status(403).json({
+        success: false,
+        message: "Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.",
+      });
+    }
     if (user.status !== "active") {
       return res.status(403).json({
         success: false,
@@ -335,6 +341,7 @@ exports.refreshToken = async (req, res) => {
     const user = await User.findById(decoded.id).select("+refreshToken");
     if (
       !user ||
+      user.isLocked ||
       user.status !== "active" ||
       user.refreshToken !== refreshToken
     ) {
