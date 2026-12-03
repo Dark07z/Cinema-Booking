@@ -56,7 +56,7 @@ export default function RegisterPage() {
           <img
             src="/Logo_PTIT_University.png"
             alt="PTIT"
-            className="w-16 h-16 object-contain mx-auto mb-3 rounded-xl"
+            className="w-16 h-16 object-contain mx-auto mb-3"
           />
           <h2 className="text-2xl font-extrabold text-ink tracking-tight">
             Đăng Ký Thành Viên
