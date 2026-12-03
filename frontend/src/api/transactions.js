@@ -6,8 +6,15 @@ export const transactionApi = {
     return data;
   },
 
-  updateTransactionStatus: async (id, status) => {
-    const { data } = await api.put(`/transactions/admin/${id}/status`, { status });
+  updateTransactionStatus: async (id, payloadOrStatus) => {
+    const payload =
+      typeof payloadOrStatus === 'string' ? { status: payloadOrStatus } : payloadOrStatus;
+    const { data } = await api.put(`/transactions/admin/${id}/status`, payload);
+    return data;
+  },
+
+  queryVnpayTransaction: async (id) => {
+    const { data } = await api.post(`/transactions/admin/${id}/query-vnpay`);
     return data;
   },
 };

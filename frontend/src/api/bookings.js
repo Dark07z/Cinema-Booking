@@ -32,6 +32,11 @@ export const bookingApi = {
     return data;
   },
 
+  adminCancelBooking: async (id, reason = '') => {
+    const { data } = await api.put(`/bookings/${id}/admin-cancel`, { reason });
+    return data;
+  },
+
   deleteBooking: async (id) => {
     const { data } = await api.delete(`/bookings/${id}`);
     return data;
