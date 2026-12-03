@@ -38,6 +38,10 @@ export const authApi = {
     const { data } = await api.post('/auth/reset-password', payload);
     return data;
   },
+  activateStaff: async (payload) => {
+    const { data } = await api.post('/auth/activate-staff', payload);
+    return data;
+  },
 
  getMyBookings: async (params = {}) => {
     const { data } = await api.get('/auth/my-bookings', { params });

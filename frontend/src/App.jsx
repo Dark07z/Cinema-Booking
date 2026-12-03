@@ -41,6 +41,7 @@ export default function App() {
   const { user,token, updateUser, logout } = useAuthStore();
 
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const isStaffActivationRoute = location.pathname === '/activate-staff';
 
   useEffect(() => {
     if (token) {
@@ -87,7 +88,7 @@ export default function App() {
           }}
         />
 
-        {!isAdminRoute && <Navbar />}
+        {!isAdminRoute && !isStaffActivationRoute && <Navbar />}
 
         <div className="flex-1">
           <Suspense fallback={<PageLoader />}>

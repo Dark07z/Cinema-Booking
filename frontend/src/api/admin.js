@@ -1,6 +1,15 @@
 import api from './client';
 
 export const adminApi = {
+    createStaff: async (payload) => {
+    const { data } = await api.post('/admin/staff', payload);
+    return data;
+  },
+
+  resendStaffActivation: async (id) => {
+    const { data } = await api.post(`/admin/staff/${id}/resend-activation`);
+    return data;
+  },
   getUsers: async (params = {}) => { 
     const { data } = await api.get('/admin/users', { params });
     return data;

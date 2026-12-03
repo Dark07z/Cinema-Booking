@@ -8,7 +8,6 @@ import {
   Search,
   Award,
   Trash2,
-  RefreshCw,
   AlertCircle,
   Mail,
   UserPlus,
@@ -70,7 +69,7 @@ export default function AdminUsersPage() {
     try {
       await adminApi.updateUserPoints(selectedUser._id, pointsForm);
       toast.success('Cập nhật điểm & hạng thẻ thành công!');
-      queryClient.invalidateQueries(['admin-users']);
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       setModalOpen(false);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Không thể cập nhật điểm');
@@ -86,7 +85,7 @@ export default function AdminUsersPage() {
     try {
       await adminApi.deleteUser(id);
       toast.success(activeTab === 'staff' ? 'Đã xóa tài khoản nhân viên.' : 'Đã xóa tài khoản người dùng.');
-      queryClient.invalidateQueries(['admin-users']);
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Không thể xóa tài khoản.');
     }
@@ -102,7 +101,7 @@ export default function AdminUsersPage() {
       await adminApi.setUserLock(user._id, isLocked);
       const accountType = activeTab === 'staff' ? 'nhân viên' : 'người dùng';
       toast.success(`Đã ${action} tài khoản ${accountType}.`);
-      queryClient.invalidateQueries(['admin-users']);
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     } catch (err) {
       toast.error(err.response?.data?.message || `Không thể ${action} tài khoản.`);
     }
@@ -117,7 +116,7 @@ export default function AdminUsersPage() {
       toast.success('Đã cấp tài khoản Staff và gửi mã kích hoạt qua email.');
       setStaffForm({ name: '', email: '', phone: '' });
       setStaffModalOpen(false); 
-      queryClient.invalidateQueries(['admin-users']);
+      queryClient.invalidateQueries({ queryKey: ['admin-users'] });
     } catch (err) {
       toast.error(err.response?.data?.message || 'Không thể cấp tài khoản Staff.');
     } finally {
@@ -173,13 +172,6 @@ export default function AdminUsersPage() {
               <span>Cấp tài khoản Staff</span>
             </button>
           )}
-          <button
-            onClick={() => refetch()}
-            className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#141a29] border border-slate-700 text-slate-200 hover:border-slate-500 flex items-center gap-2 transition-colors"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Làm mới</span>
-          </button>
         </div>
       </div>
 
