@@ -268,9 +268,10 @@ export default function AdminUsersPage() {
             : 'Không tìm thấy người dùng nào phù hợp với bộ lọc.'}
         </div>
       ) : (
-        <div className="bg-admin-surface border border-admin-border rounded-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-admin-ink-soft">
+        <>
+          <div className="bg-admin-surface border border-admin-border rounded-lg overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs text-admin-ink-soft">
               <thead>
                 <tr className="border-b border-admin-border bg-admin-sidebar text-admin-ink-muted uppercase text-[10px] tracking-wider">
                   {activeTab === 'staff' ? (
@@ -417,10 +418,11 @@ export default function AdminUsersPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
-          <AdminPagination page={page} totalPages={totalPages} onPageChange={setPage} variant="table-footer" />
-        </div>
+          <AdminPagination page={page} totalPages={totalPages} onPageChange={setPage} />
+        </>
       )}
 
       {/* Modal Edit Points & Tier */}
