@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Filter, Ticket } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Eye, Filter, Ticket, Trash2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { bookingApi } from '../../api/bookings';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
+import Modal from '../../components/common/Modal';
+import TicketCard from '../../components/booking/TicketCard';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 const STATUS_OPTIONS = [
@@ -43,20 +46,38 @@ const getStatusBadge = (status) => {
 };
 
 export default function AdminBookingsPage() {
+  const queryClient = useQueryClient();
   const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [selectedBooking, setSelectedBooking] = useState(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-bookings', statusFilter],
+    queryKey: ['admin-bookings', statusFilter, page],
     queryFn: () =>
       bookingApi.getBookings({
         status: statusFilter || undefined,
-        page: 1,
+        page,
         limit: 15,
       }),
     placeholderData: (previousData) => previousData,
   });
 
   const bookings = data?.data || [];
+  const totalPages = data?.totalPages || 1;
+  const totalItems = data?.totalItems ?? bookings.length;
+
+  const handleDelete = async (id, code) => {
+    if (!window.confirm(`Xóa vĩnh viễn đơn đặt vé ${code}? Hành động này không thể hoàn tác.`)) {
+      return;
+    }
+    try {
+      await bookingApi.deleteBooking(id);
+      toast.success(`Đã xóa đơn vé ${code}`);
+      queryClient.invalidateQueries({ queryKey: ['admin-bookings'] });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Lỗi khi xóa đơn vé');
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -76,7 +97,10 @@ export default function AdminBookingsPage() {
             <Filter className="w-4 h-4 text-ink-muted absolute left-3 pointer-events-none" />
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setPage(1);
+              }}
               className="pl-9 pr-4 py-2 rounded-xl bg-elevated border border-border-strong text-sm text-ink focus:outline-none focus:border-brand cursor-pointer"
             >
               {STATUS_OPTIONS.map((opt) => (
@@ -106,6 +130,7 @@ export default function AdminBookingsPage() {
                   <th className="py-3.5 px-4 text-right">Tổng Tiền</th>
                   <th className="py-3.5 px-4 text-center">Trạng Thái</th>
                   <th className="py-3.5 px-4">Ngày Tạo</th>
+                  <th className="py-3.5 px-4 text-right">Thao Tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border-subtle/70 text-sm">
@@ -146,12 +171,32 @@ export default function AdminBookingsPage() {
                     <td className="py-3.5 px-4 text-xs text-ink-muted">
                       {formatDate(booking.createdAt)}
                     </td>
+                    <td className="py-3.5 px-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedBooking(booking)}
+                          title="Xem vé & QR"
+                          className="p-2 rounded-lg text-ink-muted hover:text-ink hover:bg-elevated-hover transition-colors"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(booking._id, booking.bookingCode)}
+                          title="Xóa đơn vé"
+                          className="p-2 rounded-lg text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
 
                 {bookings.length === 0 && (
                   <tr>
-                    <td colSpan="7" className="py-16 text-center text-ink-muted">
+                    <td colSpan="8" className="py-16 text-center text-ink-muted">
                       Không có đơn đặt vé nào phù hợp.
                     </td>
                   </tr>
@@ -160,7 +205,42 @@ export default function AdminBookingsPage() {
             </table>
           </div>
         )}
+
+        {totalPages > 1 && (
+          <div className="px-4 py-3 border-t border-border-subtle flex items-center justify-between text-xs text-ink-muted">
+            <span>
+              Trang {page} / {totalPages} ({totalItems} đơn)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+                className="px-3 py-1.5 rounded-lg bg-elevated hover:bg-elevated-hover border border-border-strong disabled:opacity-40 text-ink transition-colors"
+              >
+                Trước
+              </button>
+              <button
+                type="button"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-3 py-1.5 rounded-lg bg-elevated hover:bg-elevated-hover border border-border-strong disabled:opacity-40 text-ink transition-colors"
+              >
+                Sau
+              </button>
+            </div>
+          </div>
+        )}
       </div>
+
+      <Modal
+        isOpen={!!selectedBooking}
+        onClose={() => setSelectedBooking(null)}
+        title={`Chi tiết vé ${selectedBooking?.bookingCode || ''}`}
+        maxWidth="max-w-xl"
+      >
+        {selectedBooking && <TicketCard booking={selectedBooking} />}
+      </Modal>
     </div>
   );
 }
