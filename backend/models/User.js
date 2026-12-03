@@ -43,6 +43,16 @@ const userSchema = new mongoose.Schema(
       default: "active",
     },
 
+      isLocked: {
+      type: Boolean,
+      default: false,
+    },
+    tokenVersion: { 
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
     // Membership
     membershipTier: {
       type: String,
