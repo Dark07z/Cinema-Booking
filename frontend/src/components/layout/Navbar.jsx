@@ -169,7 +169,7 @@ export default function Navbar() {
                     <div className="py-1 border-t border-slate-800">
                       <Link
                         to="/admin/dashboard"
-                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-purple-400 hover:bg-slate-800/60"
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-brand-ink hover:bg-slate-800/60"
                       >
                         <ShieldCheck className="w-4 h-4" />
                         <span>Bảng điều khiển Admin</span>
@@ -238,7 +238,7 @@ export default function Navbar() {
             <Link
               to="/admin/dashboard"
               onClick={() => setMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-base font-semibold text-purple-400 hover:bg-purple-950/40"
+              className="block px-3 py-2 rounded-lg text-base font-semibold text-brand-ink hover:bg-brand/15"
             >
               Quản trị Admin
             </Link>
