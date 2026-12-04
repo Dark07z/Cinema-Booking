@@ -1,5 +1,8 @@
-import { Check } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Mail } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { QRCodeSVG } from 'qrcode.react';
+import { bookingApi } from '../../api/bookings';
 import { formatCurrency, formatDateWithDay } from '../../utils/formatters';
 import AgeBadge from '../common/AgeBadge';
 
@@ -32,6 +35,8 @@ function getStatusText(status) {
 }
 
 export default function TicketCard({ booking }) {
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+
   if (!booking) return null;
 
   const showtime = booking.showtimeId || {};
@@ -39,6 +44,19 @@ export default function TicketCard({ booking }) {
   const studio = showtime.studioId || {};
   const cinema = showtime.bioskopId || {};
   const seatCodes = (booking.seats || []).map((s) => s.code || s).join(', ');
+
+  const handleSendEmail = async () => {
+    if (!booking._id || isSendingEmail) return;
+    setIsSendingEmail(true);
+    try {
+      const res = await bookingApi.sendTicketEmail(booking._id);
+      toast.success(res.message || 'Đã gửi vé điện tử qua email!');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Không thể gửi email vé lúc này.');
+    } finally {
+      setIsSendingEmail(false);
+    }
+  };
 
   return (
     <div className="relative w-full max-w-xl mx-auto bg-surface border border-border-strong/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col md:flex-row">
@@ -142,6 +160,17 @@ export default function TicketCard({ booking }) {
         <p className="text-[10px] text-ink-muted max-w-[130px]">
           Xuất trình mã này tại quầy hoặc cửa soát vé
         </p>
+        {booking.status === 'confirmed' && booking._id && (
+          <button
+            type="button"
+            onClick={handleSendEmail}
+            disabled={isSendingEmail}
+            className="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-surface hover:bg-elevated-hover text-ink border border-border-strong disabled:opacity-50 transition-colors"
+          >
+            <Mail className="w-3.5 h-3.5 text-brand-ink" />
+            <span>{isSendingEmail ? 'Đang gửi...' : 'Gửi vé qua email'}</span>
+          </button>
+        )}
       </div>
     </div>
   );

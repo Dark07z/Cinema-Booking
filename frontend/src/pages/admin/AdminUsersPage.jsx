@@ -454,7 +454,7 @@ export default function AdminUsersPage() {
 
           <div>
             <label className="block text-admin-ink-soft font-medium mb-1.5">
-              Hạng thành viên NCC
+              Hạng thành viên PTIT
             </label>
             <select
               value={pointsForm.membershipTier}

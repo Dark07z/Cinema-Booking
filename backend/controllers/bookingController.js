@@ -15,6 +15,7 @@ const {
   releaseSeatsAndUpdateBooking,
   reverseUserRewardAfterRefund,
 } = require("../services/bookingLifecycleService");
+const { sendTicketConfirmationEmail } = require("../services/emailService");
 
 const MAX_SEATS_PER_BOOKING = 8;
 const DEFAULT_HOLD_MINUTES = 7;
@@ -649,6 +650,43 @@ const confirmCheckIn = async (req, res) => {
   }
 };
 
+const sendTicketEmail = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: "ID đơn đặt vé không hợp lệ" });
+    }
+
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: "Không tìm thấy thông tin đặt vé" });
+    }
+
+    const ownerId = booking.userId?._id?.toString() || booking.userId?.toString();
+    if (ownerId !== req.user.id && req.user.role !== "admin") {
+      return res.status(403).json({ success: false, message: "Bạn không có quyền gửi email cho đơn đặt vé này" });
+    }
+
+    if (booking.status !== "confirmed") {
+      return res.status(400).json({ success: false, message: "Chỉ có thể gửi email cho vé đã thanh toán" });
+    }
+
+    const result = await sendTicketConfirmationEmail(booking._id);
+    if (!result.success) {
+      return res.status(500).json({
+        success: false,
+        message: result.message || result.error || "Không thể gửi email vé lúc này",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Đã gửi vé điện tử qua email của bạn!",
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   getBookings,
   getBookingById,
@@ -658,4 +696,5 @@ module.exports = {
   adminCancelBooking,
   deleteBooking,
   confirmCheckIn,
+  sendTicketEmail,
 };

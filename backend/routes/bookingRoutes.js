@@ -11,6 +11,7 @@ const {
   adminCancelBooking,
   deleteBooking,
   confirmCheckIn,
+  sendTicketEmail,
 } = require("../controllers/bookingController");
 
 router.post("/", protect, createBooking);
@@ -22,6 +23,8 @@ router.post("/check-in", protect, requireStaff, confirmCheckIn);
 router.get("/", protect, requireAdmin, getBookings);
 
 router.get("/:id", protect, getBookingById);
+
+router.post("/:id/send-email", protect, sendTicketEmail);
 
 router.put("/:id/cancel", protect, cancelBooking);
 

@@ -227,7 +227,7 @@ export default function ShowtimesPage() {
                           key={slot._id}
                           type="button"
                           onClick={() => navigate(`/booking/${slot._id}`)}
-                          title={`${slot.bioskopId?.name || 'NCC'} • ${slot.studioId?.name || 'Phòng'} (${slot.format})`}
+                          title={`${slot.bioskopId?.name || 'PTIT'} • ${slot.studioId?.name || 'Phòng'} (${slot.format})`}
                           className="px-3.5 py-1.5 rounded-lg bg-[#161B24] hover:bg-rose-600 border border-slate-700 hover:border-rose-500 text-xs sm:text-sm font-semibold text-white transition-colors"
                         >
                           {slot.startTime}

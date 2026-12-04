@@ -16,6 +16,11 @@ export const bookingApi = {
     return data;
   },
 
+  sendTicketEmail: async (id) => {
+    const { data } = await api.post(`/bookings/${id}/send-email`);
+    return data;
+  },
+
   getBookingByCode: async (code) => {
     const { data } = await api.get(`/bookings/code/${encodeURIComponent(code)}`);
     return data.data;
