@@ -3,10 +3,13 @@ const router = express.Router();
 const { protect, requireAdmin } = require("../middleware/authMiddleware");
 const {
   getAllShowtimes,
+  getAdminShowtimes,
   getShowtimesByMovie,
   getShowtimeById,
   getSeatAvailability,
   createShowtime,
+  createBulkShowtimes,
+  copyDayShowtimes,
   updateShowtime,
   deleteShowtime,
 } = require("../controllers/showtimeController");
@@ -26,6 +29,12 @@ router.get("/showtimes/:id/seats", getSeatAvailability);
 // =====================================================
 // ADMIN API
 // =====================================================
+
+router.get("/admin/list", protect, requireAdmin, getAdminShowtimes);
+
+router.post("/admin/bulk", protect, requireAdmin, createBulkShowtimes);
+
+router.post("/admin/copy-day", protect, requireAdmin, copyDayShowtimes);
 
 router.post("/showtimes", protect, requireAdmin, createShowtime);
 
