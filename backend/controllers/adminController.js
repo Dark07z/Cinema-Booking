@@ -9,9 +9,18 @@ const StaffActivation = require("../models/StaffActivation");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const { issueStaffActivationOtp } = require("../services/staffService");
+const {
+  toVnDateStr,
+  addDaysToDateStr,
+  vnStartOfDay,
+  vnEndOfDay,
+} = require("../utils/vnDate");
+const { getExecutiveAnalytics } = require("../services/adminAnalyticsService");
 
 exports.getDashboard = async (req, res) => {
   try {
+    const { range, from, to, bioskopId } = req.query;
+
     const [
       totalMovies,
       totalBioskop,
@@ -21,6 +30,10 @@ exports.getDashboard = async (req, res) => {
       confirmedBookings,
       pendingBookings,
       totalUsers,
+      revenue,
+      recentBookings,
+      popularMovies,
+      executive,
     ] = await Promise.all([
       Movie.countDocuments(),
       Bioskop.countDocuments(),
@@ -30,83 +43,82 @@ exports.getDashboard = async (req, res) => {
       Booking.countDocuments({ status: "confirmed" }),
       Booking.countDocuments({ status: "pending" }),
       User.countDocuments(),
-    ]);
-
-    const revenue = await Transaction.aggregate([
-      {
-        $match: {
-          status: "success",
-        },
-      },
-      {
-        $group: {
-          _id: null,
-          totalRevenue: {
-            $sum: "$amount",
-          },
-          totalTransactions: {
-            $sum: 1,
+      Transaction.aggregate([
+        {
+          $match: {
+            status: "success",
           },
         },
-      },
-    ]);
-
-    const recentBookings = await Booking.find({ status: "confirmed" })
-      .populate("userId", "name email")
-      .populate({
-        path: "showtimeId",
-        populate: [
-          { path: "movieId", select: "title poster" },
-          { path: "bioskopId", select: "name" },
-        ],
-      })
-      .sort({ createdAt: -1 })
-      .limit(10);
-
-    const popularMovies = await Booking.aggregate([
-      {
-        $match: { status: "confirmed" },
-      },
-      {
-        $lookup: {
-          from: "showtimes",
-          localField: "showtimeId",
-          foreignField: "_id",
-          as: "showtime",
+        {
+          $group: {
+            _id: null,
+            totalRevenue: {
+              $sum: "$amount",
+            },
+            totalTransactions: {
+              $sum: 1,
+            },
+          },
         },
-      },
-      { $unwind: "$showtime" },
-      {
-        $group: {
-          _id: "$showtime.movieId",
-          totalBookings: { $sum: 1 },
-          totalSeats: { $sum: { $size: "$seats" } },
-          totalRevenue: { $sum: "$totalPrice" },
+      ]),
+      Booking.find({ status: "confirmed" })
+        .populate("userId", "name email")
+        .populate({
+          path: "showtimeId",
+          populate: [
+            { path: "movieId", select: "title poster" },
+            { path: "bioskopId", select: "name" },
+            { path: "studioId", select: "name screenType" },
+          ],
+        })
+        .sort({ createdAt: -1 })
+        .limit(10),
+      Booking.aggregate([
+        {
+          $match: { status: "confirmed" },
         },
-      },
-      { $sort: { totalSeats: -1 } },
-      { $limit: 5 },
-      {
-        $lookup: {
-          from: "movies",
-          localField: "_id",
-          foreignField: "_id",
-          as: "movie",
+        {
+          $lookup: {
+            from: "showtimes",
+            localField: "showtimeId",
+            foreignField: "_id",
+            as: "showtime",
+          },
         },
-      },
-      { $unwind: "$movie" },
-      {
-        $project: {
-          movieId: "$_id",
-          title: "$movie.title",
-          poster: "$movie.poster",
-          genre: "$movie.genre",
-          ageRating: "$movie.ageRating",
-          totalBookings: 1,
-          totalSeats: 1,
-          totalRevenue: 1,
+        { $unwind: "$showtime" },
+        {
+          $group: {
+            _id: "$showtime.movieId",
+            totalBookings: { $sum: 1 },
+            totalSeats: { $sum: { $size: "$seats" } },
+            totalRevenue: { $sum: "$totalPrice" },
+          },
         },
-      },
+        { $sort: { totalSeats: -1 } },
+        { $limit: 5 },
+        {
+          $lookup: {
+            from: "movies",
+            localField: "_id",
+            foreignField: "_id",
+            as: "movie",
+          },
+        },
+        { $unwind: "$movie" },
+        {
+          $project: {
+            movieId: "$_id",
+            title: "$movie.title",
+            poster: "$movie.poster",
+            genre: "$movie.genre",
+            ageRating: "$movie.ageRating",
+            totalBookings: 1,
+            totalSeats: 1,
+            totalRevenue: 1,
+          },
+        },
+      ]),
+      getExecutiveAnalytics({ range, from, to, bioskopId }),
     ]);
 
     res.status(200).json({
@@ -124,10 +136,11 @@ exports.getDashboard = async (req, res) => {
         totalSuccessTransactions: revenue[0]?.totalTransactions || 0,
         recentBookings,
         popularMovies,
+        executive,
       },
     });
   } catch (error) {
-    res.status(500).json({
+    res.status(error.statusCode || 500).json({
       success: false,
       message: error.message,
     });
@@ -142,16 +155,24 @@ exports.getBookingSummary = async (req, res) => {
       pendingBooking,
       cancelledBooking,
       expiredBooking,
+      overbookedBooking,
       successTransaction,
       pendingTransaction,
+      failedTransaction,
+      expiredTransaction,
+      refundedTransaction,
     ] = await Promise.all([
       Booking.countDocuments(),
       Booking.countDocuments({ status: "confirmed" }),
       Booking.countDocuments({ status: "pending" }),
       Booking.countDocuments({ status: "cancelled" }),
       Booking.countDocuments({ status: "expired" }),
+      Booking.countDocuments({ status: "overbooked" }),
       Transaction.countDocuments({ status: "success" }),
       Transaction.countDocuments({ status: "pending" }),
+      Transaction.countDocuments({ status: "failed" }),
+      Transaction.countDocuments({ status: "expired" }),
+      Transaction.countDocuments({ status: "refunded" }),
     ]);
 
     const revenue = await Transaction.aggregate([
@@ -178,8 +199,12 @@ exports.getBookingSummary = async (req, res) => {
         pendingBooking,
         cancelledBooking,
         expiredBooking,
+        overbookedBooking,
         successTransaction,
         pendingTransaction,
+        failedTransaction,
+        expiredTransaction,
+        refundedTransaction,
         totalRevenue: revenue[0]?.totalRevenue || 0,
       },
     });
@@ -193,56 +218,50 @@ exports.getBookingSummary = async (req, res) => {
 
 exports.getReport = async (req, res) => {
   try {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const todayStr = toVnDateStr();
+    const todayStart = vnStartOfDay(todayStr);
+    const todayEnd = vnEndOfDay(todayStr);
+    const lastWeekStart = vnStartOfDay(addDaysToDateStr(todayStr, -6));
+    const monthStart = vnStartOfDay(`${todayStr.slice(0, 8)}01`);
 
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-
-    const lastWeek = new Date(today);
-    lastWeek.setDate(lastWeek.getDate() - 7);
-
-    const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
-
-    const [todayRevenueResult, weeklyRevenueResult, monthlyRevenueResult] =
-      await Promise.all([
-        Transaction.aggregate([
-          {
-            $match: {
-              status: "success",
-              paymentDate: { $gte: today, $lt: tomorrow },
-            },
+    const [reportFacets, nowShowingMovies, activeShowtimes] = await Promise.all([
+      Transaction.aggregate([
+        { $match: { status: "success" } },
+        {
+          $addFields: {
+            effectiveDate: { $ifNull: ["$paymentDate", "$createdAt"] },
           },
-          { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
-        ]),
-        Transaction.aggregate([
-          {
-            $match: {
-              status: "success",
-              paymentDate: { $gte: lastWeek },
-            },
+        },
+        {
+          $facet: {
+            today: [
+              { $match: { effectiveDate: { $gte: todayStart, $lte: todayEnd } } },
+              { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+            ],
+            weekly: [
+              { $match: { effectiveDate: { $gte: lastWeekStart, $lte: todayEnd } } },
+              { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+            ],
+            monthly: [
+              { $match: { effectiveDate: { $gte: monthStart, $lte: todayEnd } } },
+              { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
+            ],
           },
-          { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
-        ]),
-        Transaction.aggregate([
-          {
-            $match: {
-              status: "success",
-              paymentDate: { $gte: firstDayOfMonth },
-            },
-          },
-          { $group: { _id: null, total: { $sum: "$amount" }, count: { $sum: 1 } } },
-        ]),
-      ]);
+        },
+      ]),
+      Movie.countDocuments({ status: "now_showing" }),
+      Showtime.find({ isActive: true })
+        .populate("movieId", "title poster ageRating")
+        .populate("studioId", "name screenType")
+        .populate("bioskopId", "name")
+        .sort({ date: 1, startTime: 1 })
+        .limit(20),
+    ]);
 
-    const nowShowingMovies = await Movie.countDocuments({ status: "now_showing" });
-
-    const activeShowtimes = await Showtime.find({ isActive: true })
-      .populate("movieId", "title poster ageRating")
-      .populate("studioId", "name screenType")
-      .populate("bioskopId", "name")
-      .sort({ date: 1, startTime: 1 })
-      .limit(20);
+    const facets = reportFacets[0] || {};
+    const todayRevenueResult = facets.today || [];
+    const weeklyRevenueResult = facets.weekly || [];
+    const monthlyRevenueResult = facets.monthly || [];
 
     res.status(200).json({
       success: true,
@@ -523,6 +542,59 @@ exports.updateUserPoints = async (req, res) => {
     res.status(500).json({
       success: false,
       message: error.message,
+    });
+  }
+};
+
+exports.setUserLock = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { isLocked } = req.body || {};
+
+    if (typeof isLocked !== "boolean") {
+      return res.status(400).json({
+        success: false,
+        message: "Trạng thái khóa tài khoản không hợp lệ",
+      });
+    }
+
+    const user = await User.findById(id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy tài khoản",
+      });
+    }
+
+    if (!["user", "staff"].includes(user.role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Chỉ có thể khóa hoặc mở khóa tài khoản người dùng và nhân viên",
+      });
+    }
+
+    if (user.isLocked !== isLocked) {
+      user.isLocked = isLocked;
+      user.tokenVersion += 1;
+      if (isLocked) {
+        user.refreshToken = null;
+      }
+      await user.save();
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: isLocked ? "Đã khóa tài khoản" : "Đã mở khóa tài khoản",
+      data: {
+        _id: user._id,
+        isLocked: user.isLocked,
+      },
+    });
+  } catch (error) {
+    console.error("Cập nhật trạng thái khóa tài khoản thất bại:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Không thể cập nhật trạng thái khóa tài khoản",
     });
   }
 };

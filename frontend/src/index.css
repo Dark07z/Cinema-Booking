@@ -26,6 +26,19 @@
   --color-warning: #f59e0b;
   --color-info: #0ea5e9;
   --color-couple: #ec4899;
+
+  --color-admin-canvas: #0f131a;
+  --color-admin-sidebar: #0c1016;
+  --color-admin-surface: #141923;
+  --color-admin-elevated: #1a212e;
+  --color-admin-border: #252d3d;
+  --color-admin-border-strong: #343f54;
+  --color-admin-accent: #d13239;
+  --color-admin-accent-hover: #dc3b42;
+  --color-admin-accent-ink: #f87171;
+  --color-admin-ink: #f1f5f9;
+  --color-admin-ink-soft: #cbd5e1;
+  --color-admin-ink-muted: #8b9bb0;
 }
 
 @layer base {

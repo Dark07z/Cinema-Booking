@@ -41,6 +41,7 @@ export default function App() {
   const { user,token, updateUser, logout } = useAuthStore();
 
   const isAdminRoute = location.pathname.startsWith('/admin');
+  const isHeaderHidden = isAdminRoute || location.pathname === '/activate-staff';
 
   useEffect(() => {
     if (token) {
@@ -87,7 +88,7 @@ export default function App() {
           }}
         />
 
-        {!isAdminRoute && <Navbar />}
+        {!isHeaderHidden && <Navbar />}
 
         <div className="flex-1">
           <Suspense fallback={<PageLoader />}>
@@ -136,7 +137,7 @@ export default function App() {
               <Route
                 path="/staff/check-in"
                 element={
-                  <ProtectedRoute allowedRoles={['staff', 'admin']}>
+                  <ProtectedRoute allowedRoles={['staff']}>
                     <CheckInPage />
                   </ProtectedRoute>
                 }

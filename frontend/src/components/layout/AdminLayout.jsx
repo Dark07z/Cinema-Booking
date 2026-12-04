@@ -1,4 +1,8 @@
-import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import { authApi } from '../../api/auth';
 import { useAuthStore } from '../../store/authStore';
 import {
   LayoutDashboard,
@@ -7,68 +11,105 @@ import {
   Building2,
   Ticket,
   CreditCard,
-  QrCode,
-  ArrowLeft,
-  ShieldAlert,
   Users,
+  ArrowLeft,
+  LogOut,
+  Menu,
+  X,
 } from 'lucide-react';
 
+const MENU_ITEMS = [
+  { name: 'Tổng quan', path: '/admin/dashboard', icon: LayoutDashboard },
+  { name: 'Phim', path: '/admin/movies', icon: Film },
+  { name: 'Lịch chiếu', path: '/admin/showtimes', icon: Calendar },
+  { name: 'Rạp & Phòng', path: '/admin/cinemas', icon: Building2 },
+  { name: 'Đặt vé', path: '/admin/bookings', icon: Ticket },
+  { name: 'Giao dịch VNPay', path: '/admin/transactions', icon: CreditCard },
+  { name: 'Người dùng', path: '/admin/users', icon: Users },
+];
+
 export default function AdminLayout() {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
   const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await authApi.logout();
+    } finally {
+      logout();
+      queryClient.clear();
+      setMobileNavOpen(false);
+      setLoggingOut(false);
+      toast.success('Đã đăng xuất');
+      navigate('/login', { replace: true });
+    }
+  };
 
   if (!isAuthenticated || user?.role !== 'admin') {
     return (
-      <div className="min-h-[80vh] flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-[#121826] border border-rose-500/40 rounded-3xl p-8 text-center space-y-4">
-          <ShieldAlert className="w-12 h-12 text-rose-500 mx-auto" />
-          <h2 className="text-xl font-extrabold text-white">Quyền Truy Cập Bị Từ Chối</h2>
-          <p className="text-xs text-slate-400 leading-relaxed">
-            Khu vực này chỉ dành riêng cho tài khoản Quản trị viên (Admin). Bạn không có quyền truy cập trang này.
+      <div className="min-h-[80vh] flex items-center justify-center p-4 bg-admin-canvas">
+        <div className="max-w-md w-full bg-admin-surface border border-admin-border rounded-lg p-7 text-center space-y-4">
+          <h2 className="text-lg font-bold text-admin-ink">Không có quyền truy cập</h2>
+          <p className="text-xs text-admin-ink-soft leading-relaxed">
+            Khu vực này chỉ dành cho tài khoản Quản trị viên (Admin).
           </p>
           <Link
             to="/"
-            className="inline-block px-6 py-2.5 rounded-xl font-bold text-xs bg-rose-600 hover:bg-rose-500 text-white shadow-lg transition-all"
+            className="inline-block px-5 py-2 rounded-md font-semibold text-xs bg-admin-accent hover:bg-admin-accent-hover text-white transition-colors"
           >
-            Quay Về Trang Chủ
+            Về trang chủ
           </Link>
         </div>
       </div>
     );
   }
 
-  const menuItems = [
-    { name: 'Tổng quan (Dashboard)', path: '/admin/dashboard', icon: LayoutDashboard },
-    { name: 'Quản lý Phim', path: '/admin/movies', icon: Film },
-    { name: 'Quản lý Lịch chiếu', path: '/admin/showtimes', icon: Calendar },
-    { name: 'Quản lý Rạp & Phòng', path: '/admin/cinemas', icon: Building2 },
-    { name: 'Quản lý Đặt vé', path: '/admin/bookings', icon: Ticket },
-    { name: 'Giao dịch VNPay', path: '/admin/transactions', icon: CreditCard },
-    { name: 'Quản lý Người dùng', path: '/admin/users', icon: Users },
-    { name: 'Soát vé tại rạp', path: '/staff/check-in', icon: QrCode },
-  ];
-
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#0a0d16]">
-      <aside className="w-full md:w-64 bg-[#0e1320] border-r border-slate-800 p-4 md:p-6 shrink-0">
-        <div className="mb-6 flex items-center justify-between pb-4 border-b border-slate-800">
-          <div>
-            <span className="text-[10px] font-extrabold uppercase tracking-widest text-purple-400">
-              PANEL QUẢN TRỊ
-            </span>
-            <h2 className="font-extrabold text-base text-white">PTIT ADMIN</h2>
-          </div>
+    <div className="min-h-screen flex flex-col md:flex-row bg-admin-canvas text-admin-ink">
+      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-admin-sidebar border-b border-admin-border">
+        <h2 className="font-bold text-sm text-admin-ink tracking-tight">PTIT Admin</h2>
+        <div className="flex items-center gap-2">
           <Link
             to="/"
-            className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white"
-            title="Về Website Khách Hàng"
+            className="px-2.5 py-1.5 rounded-md bg-admin-elevated border border-admin-border text-xs text-admin-ink-soft hover:text-admin-ink"
+          >
+            Trang chủ
+          </Link>
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen((prev) => !prev)}
+            className="p-1.5 rounded-md bg-admin-elevated border border-admin-border text-admin-ink-soft hover:text-admin-ink"
+            aria-label="Mở menu quản trị"
+          >
+            {mobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+          </button>
+        </div>
+      </div>
+
+      <aside
+        className={`${
+          mobileNavOpen ? 'block' : 'hidden'
+        } md:flex md:flex-col w-full md:w-60 bg-admin-sidebar border-b md:border-b-0 md:border-r border-admin-border p-4 shrink-0`}
+      >
+        <div className="hidden md:flex items-center justify-between pb-4 mb-4 border-b border-admin-border">
+          <h2 className="font-bold text-base text-admin-ink tracking-tight">PTIT Admin</h2>
+          <Link
+            to="/"
+            className="p-1.5 rounded-md bg-admin-elevated border border-admin-border text-admin-ink-soft hover:text-admin-ink transition-colors"
+            title="Về website"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
         </div>
 
-        <nav className="space-y-1.5">
-          {menuItems.map((item) => {
+        <nav className="space-y-1 flex-1">
+          {MENU_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = location.pathname === item.path;
 
@@ -76,10 +117,11 @@ export default function AdminLayout() {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                onClick={() => setMobileNavOpen(false)}
+                className={`flex items-center gap-2.5 px-3 py-2 rounded-md text-xs transition-colors ${
                   isActive
-                    ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 font-bold'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    ? 'bg-admin-accent text-white font-semibold'
+                    : 'text-admin-ink-soft hover:text-admin-ink hover:bg-admin-elevated font-medium'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
@@ -88,9 +130,25 @@ export default function AdminLayout() {
             );
           })}
         </nav>
+
+        <div className="mt-6 pt-3 border-t border-admin-border space-y-3 text-[11px] text-admin-ink-muted">
+          <div>
+            <p className="font-medium text-admin-ink-soft truncate">{user?.name || 'Admin'}</p>
+            <p className="truncate">{user?.email}</p>
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-md text-xs font-medium bg-admin-elevated border border-admin-border text-admin-ink-soft hover:text-admin-accent-ink hover:border-admin-accent/50 disabled:opacity-50 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            <span>{loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}</span>
+          </button>
+        </div>
       </aside>
 
-      <main className="flex-1 p-4 sm:p-8 lg:p-10 overflow-y-auto">
+      <main className="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto">
         <Outlet />
       </main>
     </div>

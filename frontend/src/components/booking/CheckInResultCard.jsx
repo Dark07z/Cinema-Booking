@@ -15,6 +15,7 @@ export default function CheckInResultCard({
   booking = {},
   isAlreadyCheckedIn = false,
   isConfirmed = false,
+  isCheckInSuccess = false,
   isCheckingIn = false,
   onConfirmCheckIn,
   onReset,
@@ -25,13 +26,27 @@ export default function CheckInResultCard({
   const showtime = booking?.showtimeId || {};
   const customer = booking?.userId || {};
 
+  const isSuccessBanner = isCheckInSuccess && !isAlreadyCheckedIn;
+  const canCheckIn =
+    isConfirmed && !isAlreadyCheckedIn && !isCheckInSuccess && !booking?.checkIn?.isDone;
+
+  const checkInDateObj = booking.checkIn?.time ? new Date(booking.checkIn.time) : null;
+  const formattedCheckInTime = checkInDateObj
+    ? checkInDateObj.toLocaleTimeString('vi-VN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : null;
+  const formattedCheckInDate = checkInDateObj ? checkInDateObj.toLocaleDateString('vi-VN') : null;
+
   return (
     <div className="space-y-6">
       <div
         className={`p-6 rounded-3xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
           isAlreadyCheckedIn
             ? 'bg-rose-950/40 border-brand-hover/60 text-rose-300'
-            : isConfirmed
+            : isSuccessBanner || canCheckIn
             ? 'bg-emerald-950/30 border-success/50 text-emerald-300'
             : 'bg-amber-950/30 border-warning/50 text-amber-300'
         }`}
@@ -39,7 +54,7 @@ export default function CheckInResultCard({
         <div className="flex items-start gap-4">
           {isAlreadyCheckedIn ? (
             <AlertTriangle className="w-10 h-10 text-brand-ink shrink-0 mt-1" />
-          ) : isConfirmed ? (
+          ) : isSuccessBanner || canCheckIn ? (
             <CheckCircle2 className="w-10 h-10 text-success shrink-0 mt-1" />
           ) : (
             <XCircle className="w-10 h-10 text-warning shrink-0 mt-1" />
@@ -49,7 +64,9 @@ export default function CheckInResultCard({
             <h3 className="text-xl font-extrabold uppercase tracking-tight">
               {isAlreadyCheckedIn
                 ? 'CẢNH BÁO: VÉ ĐÃ ĐƯỢC SỬ DỤNG'
-                : isConfirmed
+                : isSuccessBanner
+                ? 'CHECK-IN THÀNH CÔNG - MỜI KHÁCH VÀO RẠP'
+                : canCheckIn
                 ? 'VÉ HỢP LỆ - SẴN SÀNG VÀO RẠP'
                 : `VÉ KHÔNG HỢP LỆ [${booking.status?.toUpperCase() || 'UNKNOWN'}]`}
             </h3>
@@ -57,15 +74,14 @@ export default function CheckInResultCard({
               {isAlreadyCheckedIn ? (
                 <span className="flex items-center gap-1.5 font-bold text-rose-200">
                   <Clock className="w-3.5 h-3.5" />
-                  Đã check-in lúc{' '}
-                  {new Date(booking.checkIn?.time).toLocaleTimeString('vi-VN', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                  })}{' '}
-                  ngày {new Date(booking.checkIn?.time).toLocaleDateString('vi-VN')}. Không cho phép vào lại!
+                  Đã check-in lúc {formattedCheckInTime} ngày {formattedCheckInDate}. Không cho phép vào lại!
                 </span>
-              ) : isConfirmed ? (
+              ) : isSuccessBanner ? (
+                <span>
+                  Vé đã được xác nhận và khóa chống tái sử dụng
+                  {formattedCheckInTime ? ` lúc ${formattedCheckInTime} ngày ${formattedCheckInDate}` : ''}.
+                </span>
+              ) : canCheckIn ? (
                 'Vé đã thanh toán thành công và chưa soát vé. Hãy bấm "Xác Nhận Check-In" để ghi nhận khách vào phòng chiếu.'
               ) : (
                 'Đơn vé chưa thanh toán hoặc đã bị hủy/hết hạn. Tuyệt đối không cho phép vào phòng chiếu.'
@@ -75,7 +91,7 @@ export default function CheckInResultCard({
         </div>
 
         <div className="flex items-center gap-2.5 self-end sm:self-center shrink-0">
-          {isConfirmed && !isAlreadyCheckedIn && (
+          {canCheckIn && (
             <button
               type="button"
               onClick={onConfirmCheckIn}

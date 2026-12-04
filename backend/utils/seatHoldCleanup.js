@@ -1,6 +1,7 @@
 const Booking = require("../models/Booking");
 const Showtime = require("../models/Showtime");
 const { emitSeatUpdate } = require("../socket");
+const { expirePendingTransactions } = require("../services/bookingLifecycleService");
 
 async function cleanupExpiredBookings() {
   try {
@@ -10,6 +11,8 @@ async function cleanupExpiredBookings() {
       expiresAt: { $lte: now },
     });
 
+    const expiredIds = [];
+
     for (const booking of expiredBookings) {
       const updated = await Booking.findOneAndUpdate(
         { _id: booking._id, status: "pending" },
@@ -17,6 +20,7 @@ async function cleanupExpiredBookings() {
       );
 
       if (updated) {
+        expiredIds.push(booking._id);
         const seatIds = booking.seats.map((s) => s.seatId);
         await Showtime.findByIdAndUpdate(booking.showtimeId, {
           $pull: { bookedSeats: { $in: seatIds } },
@@ -34,10 +38,12 @@ async function cleanupExpiredBookings() {
       }
     }
 
-    if (expiredBookings.length > 0) {
-      console.log(
-        `[Cleanup] Đã xử lý ${expiredBookings.length} booking hết hạn`
-      );
+    if (expiredIds.length > 0) {
+      await expirePendingTransactions(expiredIds, {
+        status: "expired",
+        note: "Tự động hết hạn do quá thời gian giữ ghế",
+      });
+      console.log(`[Cleanup] Đã xử lý ${expiredIds.length} booking hết hạn`);
     }
   } catch (error) {
     console.error("[Cleanup] Lỗi:", error.message);
