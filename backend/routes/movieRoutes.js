@@ -6,6 +6,7 @@ const {
   getComingSoon,
   getMovieById,
   createMovie,
+  bulkImportMovies,
   updateMovie,
   deleteMovie,
 } = require("../controllers/movieController");
@@ -19,6 +20,7 @@ router.get("/coming-soon", getComingSoon);
 router.get("/:id", getMovieById);
 
 // Admin
+router.post("/bulk-import", protect, requireAdmin, bulkImportMovies);
 router.post("/", protect, requireAdmin, createMovie);
 router.put("/:id", protect, requireAdmin, updateMovie);
 router.delete("/:id", protect, requireAdmin, deleteMovie);
