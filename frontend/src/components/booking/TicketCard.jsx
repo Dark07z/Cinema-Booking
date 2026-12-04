@@ -46,9 +46,6 @@ export default function TicketCard({ booking }) {
         <div className="flex items-start justify-between gap-3 border-b border-border-subtle pb-3">
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand/30 text-brand-ink border border-brand-hover/40">
-                Vé Điện Tử PTIT
-              </span>
               <span
                 className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${getStatusBadge(
                   booking.status
@@ -95,7 +92,7 @@ export default function TicketCard({ booking }) {
 
           <div className="col-span-2">
             <span className="text-ink-muted block mb-0.5">Ghế ngồi:</span>
-            <span className="font-extrabold text-warning text-base">{seatCodes}</span>
+            <span className="font-extrabold text-brand-ink text-base">{seatCodes}</span>
           </div>
 
           {booking.concessions?.length > 0 && (
