@@ -1,4 +1,4 @@
-import { ArrowLeft, Award, CheckCircle2, CreditCard, ShieldCheck, Tag, X } from 'lucide-react';
+import { ArrowLeft, Award, CheckCircle2, CreditCard, Tag, X } from 'lucide-react';
 import { formatCurrency, formatDateWithDay } from '../../utils/formatters';
 import { LOYALTY_POINT_RATE } from '../../constants/booking';
 
@@ -35,7 +35,7 @@ export default function BookingPaymentStep({
             {booking.bookingCode}
           </p>
         </div>
-        <span className="px-3 py-1 rounded-full text-xs font-bold bg-warning/20 text-amber-300 border border-warning/30">
+        <span className="px-3 py-1 rounded-full text-xs font-bold bg-brand/20 text-brand-ink border border-brand/30">
           Chờ Thanh Toán
         </span>
       </div>
@@ -55,7 +55,7 @@ export default function BookingPaymentStep({
         </div>
         <div className="flex justify-between py-1 border-b border-border-subtle/60">
           <span className="text-ink-muted">Ghế ngồi ({selectedSeats.length} ghế):</span>
-          <span className="font-extrabold text-warning">
+          <span className="font-extrabold text-brand-ink">
             {selectedSeats.map((s) => s.code).join(', ')}
           </span>
         </div>
@@ -143,16 +143,6 @@ export default function BookingPaymentStep({
           />
         </div>
       )}
-
-      <div className="p-4 rounded-2xl bg-elevated border border-border-strong/80 space-y-1.5">
-        <div className="flex items-center gap-2 text-sm font-bold text-ink">
-          <ShieldCheck className="w-4 h-4 text-success" />
-          <span>Cổng thanh toán VNPay Sandbox</span>
-        </div>
-        <p className="text-xs text-ink-muted">
-          Hỗ trợ quét mã VNPAY-QR qua ứng dụng ngân hàng, thẻ ATM nội địa & quốc tế Visa/Mastercard an toàn 100%.
-        </p>
-      </div>
 
       <div className="space-y-3 pt-2">
         <button
