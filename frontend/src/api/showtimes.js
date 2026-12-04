@@ -22,8 +22,23 @@ export const showtimeApi = {
   },
 
   // Admin APIs
+  getAdminShowtimes: async (params = {}) => {
+    const { data } = await api.get('/showtimes/admin/list', { params });
+    return data;
+  },
+
   createShowtime: async (payload) => {
     const { data } = await api.post('/showtimes/showtimes', payload);
+    return data;
+  },
+
+  createBulkShowtimes: async (payload) => {
+    const { data } = await api.post('/showtimes/admin/bulk', payload);
+    return data;
+  },
+
+  copyDayShowtimes: async (payload) => {
+    const { data } = await api.post('/showtimes/admin/copy-day', payload);
     return data;
   },
 

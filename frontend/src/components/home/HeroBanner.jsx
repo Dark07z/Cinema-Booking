@@ -20,7 +20,7 @@ export default function HeroBanner({ movies = [] }) {
     }, 5000);
 
     return () => clearInterval(timer);
-  }, [bannerMovies.length]);
+  }, [bannerMovies.length, currentIndex]);
 
   if (bannerMovies.length === 0) return null;
 
@@ -47,15 +47,7 @@ export default function HeroBanner({ movies = [] }) {
   };
 
   return (
-    // <div className="relative w-full h-[450px] sm:h-[520px] lg:h-[600px] overflow-hidden bg-canvas">
     <div className="relative w-full max-w-[1200px] mx-auto aspect-[21/9] rounded-[28px] overflow-hidden bg-canvas mt-6 shadow-xl">
-      {/* Background with blur and dark gradient */}
-      {/* <div
-        className="absolute top-0 left-0 w-full h-full bg-center transition-all duration-700 ease-in-out "
-        style={{
-          backgroundImage: `url(${currentMovie.backgroundImage || currentMovie.poster})`,
-        }}
-      /> */}
       {/* Background image */}
       <Link
         to={`/movies/${currentMovie._id}`}
@@ -69,14 +61,6 @@ export default function HeroBanner({ movies = [] }) {
           }}
         />
       </Link>
-        {/* <div
-          className="absolute top-0 left-0 w-full h-full bg-cover bg-no-repeat bg-center transition-all duration-700 ease-in-out"
-          style={{
-            backgroundImage: `url(${currentMovie.backgroundImage || currentMovie.poster})`,
-          }}
-        /> */}
-      {/* <div className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/60 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-r from-canvas via-canvas/70 to-transparent" /> */}
 
       {/* Slide Navigation Buttons */}
       {bannerMovies.length > 1 && (
@@ -97,80 +81,6 @@ export default function HeroBanner({ movies = [] }) {
           </button>
         </>
       )}
-
-      {/* Content */}
-      {/* <div className="relative z-10 max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center">
-        <div className="max-w-2xl space-y-4 sm:space-y-5 animate-in fade-in slide-in-from-left duration-500"> */}
-          {/* Tags */}
-          {/* <div className="flex flex-wrap items-center gap-2.5">
-            <AgeBadge rating={currentMovie.ageRating} showDesc />
-            <span className="px-2.5 py-0.5 rounded text-xs font-semibold bg-brand/20 text-brand-ink border border-brand/30">
-              {currentMovie.status === 'now_showing' ? 'Đang Chiếu' : 'Sắp Chiếu'}
-            </span>
-            <span className="text-xs ext-ink-soft">
-              ⏱ {formatDuration(currentMovie.duration)}
-            </span>
-          </div> */}
-
-          {/* Title */}
-          {/* <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight line-clamp-2">
-            {currentMovie.title}
-          </h1>
-
-          {currentMovie.originalTitle && (
-            <p className="text-sm sm:text-base ext-ink-soft font-medium italic -mt-2">
-              {currentMovie.originalTitle}
-            </p>
-          )} */}
-
-          {/* Genres */}
-          {/* <div className="flex flex-wrap gap-2 text-xs ext-ink-soft">
-            {Array.isArray(currentMovie.genre) &&
-              currentMovie.genre.map((g, i) => (
-                <span
-                  key={i}
-                  className="px-2 py-0.5 rounded bg-elevated/80 border border-border-strong/60"
-                >
-                  {g}
-                </span>
-              ))}
-          </div> */}
-
-          {/* Description */}
-          {/* <p className="text-sm ext-ink-soft leading-relaxed line-clamp-3 max-w-xl">
-            {currentMovie.description || 'Trải nghiệm điện ảnh đỉnh cao tại Trung tâm Chiếu phim Quốc gia.'}
-          </p> */}
-
-          {/* Action buttons */}
-          {/* <div className="flex flex-wrap items-center gap-3.5 pt-2">
-            <Link
-              to={`/movies/${currentMovie._id}`}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-brand to-rose-700 hover:from-brand-hover hover:to-brand text-white shadow-lg shadow-rose-600/30 transition-all hover:scale-105"
-            >
-              <Ticket className="w-4 h-4" />
-              <span>Đặt Vé Ngay</span>
-            </Link>
-
-            {currentMovie.trailer && (
-              <button
-                onClick={() => setTrailerModalOpen(true)}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm bg-white/10 hover:bg-white/20 text-white backdrop-blur-md border border-white/20 transition-all"
-              >
-                <Play className="w-4 h-4 fill-white" />
-                <span>Xem Trailer</span>
-              </button>
-            )}
-
-            <Link
-              to={`/movies/${currentMovie._id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl font-semibold text-sm ext-ink-soft hover:text-white transition-colors"
-            >
-              <Info className="w-4 h-4" />
-              <span>Chi tiết</span>
-            </Link>
-          </div>
-        </div>
-      </div> */}
 
       {/* Carousel dots */}
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">

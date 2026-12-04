@@ -10,6 +10,10 @@ export const cinemaApi = {
     const { data } = await api.post('/locations', payload);
     return data;
   },
+  updateLocation: async (id, payload) => {
+    const { data } = await api.put(`/locations/${id}`, payload);
+    return data;
+  },
   deleteLocation: async (id) => {
     const { data } = await api.delete(`/locations/${id}`);
     return data;
@@ -60,8 +64,16 @@ export const cinemaApi = {
     const { data } = await api.get(`/seats/studio/${studioId}`);
     return data;
   },
-  generateSeats: async (studioId) => {
-    const { data } = await api.post('/seats/generate', { studioId });
+  generateSeats: async (studioId, layoutType = 'with_couple', overwrite = true) => {
+    const { data } = await api.post('/seats/generate', { studioId, layoutType, overwrite });
+    return data;
+  },
+  updateSeat: async (seatId, payload) => {
+    const { data } = await api.put(`/seats/${seatId}`, payload);
+    return data;
+  },
+  deleteAllSeatsByStudio: async (studioId) => {
+    const { data } = await api.delete(`/seats/studio/${studioId}`);
     return data;
   },
 };

@@ -27,6 +27,11 @@ export const movieApi = {
     return data;
   },
 
+  bulkImportMovies: async (payload) => {
+    const { data } = await api.post('/movies/bulk-import', payload);
+    return data;
+  },
+
   updateMovie: async (id, payload) => {
     const { data } = await api.put(`/movies/${id}`, payload);
     return data;
