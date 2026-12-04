@@ -20,7 +20,7 @@ export default function HeroBanner({ movies = [] }) {
     }, 5000);
 
     return () => clearInterval(timer);
-  }, [bannerMovies.length]);
+  }, [bannerMovies.length, currentIndex]);
 
   if (bannerMovies.length === 0) return null;
 

@@ -46,7 +46,7 @@ exports.getMovies = async (req, res, next) => {
 
 exports.getNowShowing = async (req, res, next) => {
   try {
-    const movies = await Movie.find({ status: "now_showing" }).sort({ releaseDate: -1 });
+    const movies = await Movie.find({ status: "now_showing" }).sort({ isFeatured: -1, releaseDate: -1 });
     res.status(200).json({ success: true, count: movies.length, data: movies });
   } catch (error) {
     next(error);

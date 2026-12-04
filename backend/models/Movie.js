@@ -39,6 +39,7 @@ const movieSchema = new mongoose.Schema(
       default: "coming_soon",
     },
     releaseDate: { type: Date },
+    isFeatured: { type: Boolean, default: false },
 
     rating: { type: Number, min: 0, max: 10, default: 0 },
     ratingCount: { type: Number, default: 0 },
