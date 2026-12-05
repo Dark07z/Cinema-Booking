@@ -10,7 +10,7 @@ export default function MyBookingsPage() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['my-bookings', { status, page }],
     queryFn: () =>
       authApi.getMyBookings({
@@ -46,10 +46,11 @@ export default function MyBookingsPage() {
 
         <button
           onClick={() => refetch()}
-          className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold bg-surface border border-border-strong hover:border-slate-500 text-ink transition-colors flex items-center gap-2"
+          disabled={isFetching}
+          className="self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-semibold bg-surface border border-border-strong hover:border-slate-500 text-ink transition-colors flex items-center gap-2 disabled:opacity-60 disabled:cursor-wait"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Làm mới</span>
+          <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+          <span>{isFetching ? 'Đang làm mới...' : 'Làm mới'}</span>
         </button>
       </div>
 
