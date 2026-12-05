@@ -1,8 +1,10 @@
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -71,7 +73,7 @@ api.interceptors.response.use(
       }
 
       try {
-        const { data } = await axios.post(`/api/auth/refresh-token`, {
+        const { data } = await axios.post(`${API_BASE_URL}/auth/refresh-token`, {
           refreshToken,
         });
 
