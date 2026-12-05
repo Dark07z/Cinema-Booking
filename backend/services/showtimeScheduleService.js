@@ -2,7 +2,7 @@ const Movie = require("../models/Movie");
 const Studio = require("../models/Studio");
 const Bioskop = require("../models/Bioskop");
 const Showtime = require("../models/Showtime");
-const { addDaysToDateStr } = require("./adminAnalyticsService");
+const { addDaysToDateStr } = require("../utils/vnDate");
 
 const CLEANUP_BUFFER_MINUTES = 15;
 const VALID_FORMATS = new Set(["2D", "3D", "IMAX", "4DX"]);
