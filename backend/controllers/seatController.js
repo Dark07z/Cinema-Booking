@@ -33,10 +33,12 @@ exports.getSeatById = async (req, res) => {
 
 exports.getSeatsByStudio = async (req, res) => {
   try {
-    const seats = await Seat.find({
-      studioId: req.params.studioId,
-      isActive: true,
-    }).sort({ row: 1, number: 1 });
+    const filter = { studioId: req.params.studioId };
+    if (req.query.includeInactive !== "true") {
+      filter.isActive = true;
+    }
+
+    const seats = await Seat.find(filter).sort({ row: 1, number: 1 });
 
     const seatMap = {};
     seats.forEach((seat) => {

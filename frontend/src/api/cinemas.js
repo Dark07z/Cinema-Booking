@@ -61,7 +61,9 @@ export const cinemaApi = {
 
   // Seats
   getSeatsByStudio: async (studioId) => {
-    const { data } = await api.get(`/seats/studio/${studioId}`);
+    const { data } = await api.get(`/seats/studio/${studioId}`, {
+      params: { includeInactive: true },
+    });
     return data;
   },
   generateSeats: async (studioId, layoutType = 'with_couple', overwrite = true) => {
