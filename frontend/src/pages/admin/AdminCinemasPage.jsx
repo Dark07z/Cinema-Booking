@@ -402,7 +402,9 @@ export default function AdminCinemasPage() {
                 <div className="pt-2.5 border-t border-slate-800 flex justify-between items-center text-xs text-slate-400">
                   <span>
                     Khu vực: <strong className="text-slate-200">{cinema.locationId?.city || 'N/A'}</strong> •{' '}
-                    <strong className="text-white">{cinema.studioCount || 0}</strong> phòng
+                    <strong className="text-white">
+                      {studios.filter((st) => String(st.bioskopId?._id || st.bioskopId) === String(cinema._id)).length}
+                      </strong> phòng
                   </span>
                   <span className={isCinemaActive ? 'text-emerald-400 font-semibold' : 'text-amber-400 font-semibold'}>
                     {isCinemaActive ? 'Đang hoạt động' : 'Tạm ngưng'}
@@ -600,7 +602,9 @@ export default function AdminCinemasPage() {
                 <MapPin className="w-4 h-4 text-emerald-400 shrink-0" />
                 <div className="min-w-0">
                   <span className="font-bold text-white text-sm block truncate">{loc.city}</span>
-                  <span className="text-[11px] text-slate-400">{loc.cinemaCount || 0} rạp chiếu</span>
+                  <span className="text-[11px] text-slate-400">
+                    {cinemas.filter((c) => String(c.locationId?._id || c.locationId) === String(loc._id)).length} rạp chiếu
+                    </span>
                 </div>
               </div>
 
