@@ -1,15 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
-import {
-  AlertTriangle,
-  Camera,
-  Keyboard,
-  QrCode,
-  RotateCcw,
-  Search,
-  XCircle,
-  Zap,
-} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { bookingApi } from '../../api/bookings';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -197,7 +187,6 @@ export default function CheckInPage() {
       <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold text-ink tracking-tight flex items-center gap-3">
-            <QrCode className="w-8 h-8 text-success" />
             <span>Soát Vé Cửa Rạp (Check-in)</span>
           </h1>
           <p className="text-sm text-ink-muted mt-1">
@@ -213,10 +202,7 @@ export default function CheckInPage() {
             className="w-4 h-4 rounded accent-success bg-elevated-hover border-border-strong"
           />
           <div className="text-xs">
-            <span className="font-bold text-ink flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5 text-warning" />
-              Tự Động Check-in
-            </span>
+            <span className="font-bold text-ink block">Tự Động Check-in</span>
             <span className="text-[10px] text-ink-muted block">Vào rạp ngay khi quét</span>
           </div>
         </label>
@@ -226,26 +212,24 @@ export default function CheckInPage() {
         <button
           type="button"
           onClick={() => handleModeChange('camera')}
-          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center ${
             activeMode === 'camera'
               ? 'bg-emerald-600 text-ink shadow-md shadow-emerald-600/30'
               : 'text-ink-muted hover:text-ink'
           }`}
         >
-          <Camera className="w-4 h-4" />
           <span>Quét Bằng Camera</span>
         </button>
 
         <button
           type="button"
           onClick={() => handleModeChange('manual')}
-          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 ${
+          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center ${
             activeMode === 'manual'
               ? 'bg-emerald-600 text-ink shadow-md shadow-emerald-600/30'
               : 'text-ink-muted hover:text-ink'
           }`}
         >
-          <Keyboard className="w-4 h-4" />
           <span>Nhập Mã Thủ Công</span>
         </button>
       </div>
@@ -254,9 +238,6 @@ export default function CheckInPage() {
         <div className="bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8 shadow-xl mb-8 flex flex-col items-center">
           {cameraError ? (
             <div className="text-center py-6 space-y-3">
-              <div className="w-14 h-14 mx-auto rounded-full bg-rose-950/40 border border-rose-500/30 flex items-center justify-center text-rose-400">
-                <AlertTriangle className="w-7 h-7" />
-              </div>
               <p className="text-sm text-rose-300 max-w-md">{cameraError}</p>
               <button
                 type="button"
@@ -287,13 +268,12 @@ export default function CheckInPage() {
         <div className="bg-surface border border-border-subtle rounded-3xl p-6 sm:p-8 shadow-xl mb-8">
           <form onSubmit={handleManualSearch} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="w-5 h-5 text-ink-muted absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Nhập mã vé (VD: BK-20261107-ABC123)..."
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                className="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-elevated border border-border-strong text-base font-mono font-bold text-ink placeholder-ink-muted uppercase tracking-wider focus:outline-none focus:border-success"
+                className="w-full px-4 py-3.5 rounded-2xl bg-elevated border border-border-strong text-base font-mono font-bold text-ink placeholder-ink-muted uppercase tracking-wider focus:outline-none focus:border-success"
               />
             </div>
 
@@ -320,15 +300,13 @@ export default function CheckInPage() {
 
       {notFoundError && !isSearching && (
         <div className="bg-rose-950/30 border border-rose-500/40 rounded-3xl p-8 text-center mb-8">
-          <XCircle className="w-16 h-16 text-rose-400 mx-auto mb-3" />
           <h3 className="text-xl font-bold text-ink mb-2">Không Hợp Lệ / Không Tìm Thấy</h3>
           <p className="text-sm text-rose-300 mb-6">{notFoundError}</p>
           <button
             type="button"
             onClick={handleReset}
-            className="px-6 py-2.5 rounded-xl bg-elevated hover:bg-elevated-hover text-ink text-xs font-bold border border-border-strong transition-colors inline-flex items-center gap-2"
+            className="px-6 py-2.5 rounded-xl bg-elevated hover:bg-elevated-hover text-ink text-xs font-bold border border-border-strong transition-colors inline-flex items-center justify-center"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
             <span>Quét Hoặc Nhập Lại</span>
           </button>
         </div>
