@@ -87,13 +87,13 @@ flowchart TD
 
 ---
 
-## ⚙️ Hướng dẫn Cài đặt & Chạy dự án (Local Setup)
+## Hướng dẫn Cài đặt & Chạy dự án (Local Setup)
 
 ### Yêu cầu hệ thống
-* **Node.js** (Khuyến nghị v20.x LTS trở lên)
+* **Node.js** (v20.x LTS trở lên)
 * **MongoDB** (Local hoặc MongoDB Atlas)
 * **Git**
-* Tài khoản **VNPay Sandbox** (nếu kiểm thử cổng thanh toán) và **Gmail App Password** (nếu kiểm thử gửi OTP & vé điện tử qua email)
+* Tài khoản **VNPay Sandbox** và **Gmail App Password**
 
 ### Bước 1: Clone dự án
 ```bash
@@ -237,7 +237,7 @@ cd Cinema-Booking
 
 ---
 
-##Tác giả (Thành viên nhóm)
+## Tác giả (Thành viên nhóm)
 
 1. **Nguyễn Đình Lâm Đức (Trưởng nhóm)** - `B25DCCC301`
 2. **Nguyễn Danh Toàn** - `B25DCCC225`
