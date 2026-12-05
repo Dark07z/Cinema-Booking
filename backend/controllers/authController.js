@@ -1,8 +1,10 @@
 const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const mongoose = require("mongoose");
 const ForgotPassword = require("../models/ForgotPassword");
 const Booking = require("../models/Booking");
+const Transaction = require("../models/Transaction");
 const { generateRandomNumber } = require("../helpers/generate.helper");
 const { sendPasswordResetOtp } = require("../services/emailService");
 const { consumeStaffActivationOtp } = require("../services/staffService");
@@ -504,30 +506,67 @@ exports.myBookings = async (req, res) => {
   try {
     const { status, page = 1, limit = 10 } = req.query;
 
-    let query = { userId: req.user.id };
+    const query = { userId: new mongoose.Types.ObjectId(req.user.id) };
     if (status) {
       query.status = status;
     }
 
-    const pageNumber = parseInt(page, 10);
-    const limitNumber = parseInt(limit, 10);
+    const pageNumber = Math.max(1, parseInt(page, 10) || 1);
+    const limitNumber = Math.min(100, Math.max(1, parseInt(limit, 10) || 10));
     const skip = (pageNumber - 1) * limitNumber;
 
-    const [bookings, totalItems] = await Promise.all([
-      Booking.find(query)
-        .populate({
-          path: "showtimeId",
-          populate: [
-            { path: "movieId", select: "title poster ageRating duration" },
-            { path: "studioId", select: "name screenType" },
-            { path: "bioskopId", select: "name address" },
+    const [result] = await Booking.aggregate([
+      { $match: query },
+      {
+        $lookup: {
+          from: Transaction.collection.name,
+          let: { bookingId: "$_id" },
+          pipeline: [
+            {
+              $match: {
+                status: "success",
+                $expr: { $eq: ["$bookingId", "$$bookingId"] },
+              },
+            },
+            { $sort: { paymentDate: -1, createdAt: -1 } },
+            { $limit: 1 },
+            { $project: { _id: 0, paymentDate: 1, createdAt: 1 } },
           ],
-        })
-        .sort({ createdAt: -1 })
-        .skip(skip)
-        .limit(limitNumber),
-      Booking.countDocuments(query),
+          as: "successfulPayment",
+        },
+      },
+      {
+        $addFields: {
+          paymentSortAt: {
+            $ifNull: [
+              { $arrayElemAt: ["$successfulPayment.paymentDate", 0] },
+              { $arrayElemAt: ["$successfulPayment.createdAt", 0] },
+              "$createdAt",
+            ],
+          },
+        },
+      },
+      { $sort: { paymentSortAt: -1, createdAt: -1, _id: -1 } },
+      {
+        $facet: {
+          data: [
+            { $skip: skip },
+            { $limit: limitNumber },
+            { $project: { successfulPayment: 0, paymentSortAt: 0 } },
+          ],
+          metadata: [{ $count: "totalItems" }],
+        },
+      },
     ]);
+    const bookings = await Booking.populate(result?.data || [], {
+      path: "showtimeId",
+      populate: [
+        { path: "movieId", select: "title poster ageRating duration" },
+        { path: "studioId", select: "name screenType" },
+        { path: "bioskopId", select: "name address" },
+      ],
+    });
+    const totalItems = result?.metadata[0]?.totalItems || 0;
 
     res.status(200).json({
       success: true,
