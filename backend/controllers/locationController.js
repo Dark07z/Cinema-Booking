@@ -1,4 +1,5 @@
 const Location = require("../models/Location");
+const Bioskop = require("../models/Bioskop");
 
 exports.getAllLocations = async (req, res) => {
   try {
@@ -110,7 +111,7 @@ exports.updateLocation = async (req, res) => {
 
 exports.deleteLocation = async (req, res) => {
   try {
-    const location = await Location.findByIdAndDelete(req.params.id);
+    const location = await Location.findById(req.params.id);
 
     if (!location) {
       return res.status(404).json({
@@ -118,6 +119,19 @@ exports.deleteLocation = async (req, res) => {
         message: "Không tìm thấy địa điểm",
       });
     }
+
+    const bioskopCount = await Bioskop.countDocuments({
+      locationId: req.params.id,
+    });
+
+    if (bioskopCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Không thể xóa địa điểm đang có ${bioskopCount} rạp chiếu trực thuộc. Vui lòng xóa hoặc chuyển các rạp liên kết trước.`,
+      });
+    }
+
+    await location.deleteOne();
 
     res.status(200).json({
       success: true,

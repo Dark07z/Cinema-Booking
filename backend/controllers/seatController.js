@@ -5,13 +5,23 @@ const Booking = require("../models/Booking");
 const { createBooking } = require("./bookingController");
 const { emitSeatUpdate } = require("../socket");
 
+const SEAT_PRICE_MULTIPLIERS = {
+  standard: 1.0,
+  vip: 1.5,
+  couple: 2.0,
+};
+
 exports.getAllSeats = async (req, res) => {
   try {
     const seats = await Seat.find().populate("studioId");
 
-    res.status(200).json(seats);
+    res.status(200).json({
+      success: true,
+      count: seats.length,
+      data: seats,
+    });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ success: false, message: err.message });
   }
 };
 
@@ -21,13 +31,18 @@ exports.getSeatById = async (req, res) => {
 
     if (!seat) {
       return res.status(404).json({
+        success: false,
         message: "Không tìm thấy ghế",
       });
     }
 
-    res.status(200).json(seat);
+    res.status(200).json({
+      success: true,
+      count: 1,
+      data: seat,
+    });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ success: false, message: err.message });
   }
 };
 
@@ -71,80 +86,147 @@ exports.createSeat = async (req, res) => {
 
 exports.generateSeats = async (req, res) => {
   try {
-    const { studioId } = req.body;
+    const {
+      studioId,
+      layoutType = "with_couple",
+      overwrite = false,
+    } = req.body;
 
     if (!studioId) {
       return res.status(400).json({
+        success: false,
         message: "studioId là bắt buộc",
+      });
+    }
+
+    if (!["with_couple", "all_single"].includes(layoutType)) {
+      return res.status(400).json({
+        success: false,
+        message: "layoutType phải là 'with_couple' hoặc 'all_single'",
       });
     }
 
     const studio = await Studio.findById(studioId);
     if (!studio) {
-      return res.status(404).json({ message: "Không tìm thấy phòng chiếu" });
+      return res.status(404).json({
+        success: false,
+        message: "Không tìm thấy phòng chiếu",
+      });
     }
 
     const existingSeats = await Seat.countDocuments({ studioId });
     if (existingSeats > 0) {
-      return res.status(409).json({
-        message: `Phòng chiếu đã có ${existingSeats} ghế. Hãy xóa ghế cũ trước khi tạo mới.`,
-      });
+      if (overwrite === true) {
+        await Seat.deleteMany({ studioId });
+      } else {
+        return res.status(409).json({
+          success: false,
+          message: `Phòng chiếu đã có ${existingSeats} ghế. Hãy xóa ghế cũ trước khi tạo mới.`,
+        });
+      }
     }
 
-    const seatConfig = [
-      { row: "A", type: "standard", multiplier: 1.0 },
-      { row: "B", type: "standard", multiplier: 1.0 },
-      { row: "C", type: "standard", multiplier: 1.0 },
-      { row: "D", type: "standard", multiplier: 1.0 },
-      { row: "E", type: "standard", multiplier: 1.0 },
-      { row: "F", type: "standard", multiplier: 1.0 },
-      { row: "G", type: "standard", multiplier: 1.0 },
-      { row: "H", type: "vip", multiplier: 1.5 },
-      { row: "I", type: "vip", multiplier: 1.5 },
-      { row: "J", type: "couple", multiplier: 2.0 },
-    ];
+    const rowCount = Math.min(26, Math.max(1, Number(studio.rows) || 10));
+    const seatsPerRow = Math.max(1, Number(studio.seatsPerRow) || 10);
+    const hasCoupleRow = layoutType === "with_couple" && rowCount >= 2;
+    const vipCount = hasCoupleRow
+      ? rowCount <= 2
+        ? 0
+        : rowCount === 3
+        ? 1
+        : 2
+      : rowCount <= 1
+      ? 0
+      : rowCount <= 3
+      ? 1
+      : 2;
 
-    const seatsPerRow = studio.seatsPerRow || 10;
     const seats = [];
 
-    seatConfig.forEach(({ row, type, multiplier }) => {
+    for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+      const row = String.fromCharCode(65 + rowIndex);
+      const isCoupleRow = hasCoupleRow && rowIndex === rowCount - 1;
+
+      if (isCoupleRow) {
+        let coupleOrder = 1;
+        for (let num = 1; num <= seatsPerRow; num += 2) {
+          if (num + 1 <= seatsPerRow) {
+            seats.push({
+              studioId,
+              code: `${row}${num}-${num + 1}`,
+              row,
+              number: coupleOrder,
+              seatType: "couple",
+              priceMultiplier: SEAT_PRICE_MULTIPLIERS.couple,
+              isActive: true,
+            });
+            coupleOrder += 1;
+          } else {
+            // Odd trailing seat at end of couple row falls back to standard
+            seats.push({
+              studioId,
+              code: `${row}${num}`,
+              row,
+              number: num,
+              seatType: "standard",
+              priceMultiplier: SEAT_PRICE_MULTIPLIERS.standard,
+              isActive: true,
+            });
+          }
+        }
+        continue;
+      }
+
+      const vipStartIndex = hasCoupleRow
+        ? rowCount - 1 - vipCount
+        : rowCount - vipCount;
+      const seatType = rowIndex >= vipStartIndex ? "vip" : "standard";
+      const priceMultiplier = SEAT_PRICE_MULTIPLIERS[seatType];
+
       for (let number = 1; number <= seatsPerRow; number++) {
         seats.push({
           studioId,
           code: `${row}${number}`,
           row,
           number,
-          seatType: type,
-          priceMultiplier: multiplier,
+          seatType,
+          priceMultiplier,
           isActive: true,
         });
       }
-    });
+    }
 
     const createdSeats = await Seat.insertMany(seats, {
       ordered: false,
     });
 
+    const totalCapacity = createdSeats.reduce(
+      (sum, s) => sum + (s.seatType === "couple" ? 2 : 1),
+      0
+    );
+
     await Studio.findByIdAndUpdate(studioId, {
-      totalSeats: createdSeats.length,
-      rows: seatConfig.length,
+      totalSeats: totalCapacity,
+      rows: rowCount,
     });
 
     const stats = {
-      standard: seatConfig.filter((s) => s.type === "standard").length * seatsPerRow,
-      vip: seatConfig.filter((s) => s.type === "vip").length * seatsPerRow,
-      couple: seatConfig.filter((s) => s.type === "couple").length * seatsPerRow,
+      standard: createdSeats.filter((s) => s.seatType === "standard").length,
+      vip: createdSeats.filter((s) => s.seatType === "vip").length,
+      couple: createdSeats.filter((s) => s.seatType === "couple").length,
     };
 
     res.status(201).json({
       success: true,
-      message: "Tạo danh sách ghế thành công",
+      message: `Đã khởi tạo ${createdSeats.length} ghế (${totalCapacity} chỗ ngồi) thành công`,
       total: createdSeats.length,
+      totalCapacity,
       stats,
       data: createdSeats,
     });
   } catch (err) {
     res.status(400).json({
+      success: false,
       message: err.message,
     });
   }
@@ -152,20 +234,38 @@ exports.generateSeats = async (req, res) => {
 
 exports.updateSeat = async (req, res) => {
   try {
-    const seat = await Seat.findByIdAndUpdate(req.params.id, req.body, {
+    const updatePayload = { ...req.body };
+
+    if (
+      updatePayload.seatType &&
+      (updatePayload.priceMultiplier === undefined ||
+        updatePayload.priceMultiplier === null)
+    ) {
+      const defaultMultiplier = SEAT_PRICE_MULTIPLIERS[updatePayload.seatType];
+      if (defaultMultiplier !== undefined) {
+        updatePayload.priceMultiplier = defaultMultiplier;
+      }
+    }
+
+    const seat = await Seat.findByIdAndUpdate(req.params.id, updatePayload, {
       new: true,
       runValidators: true,
     });
 
     if (!seat) {
       return res.status(404).json({
+        success: false,
         message: "Không tìm thấy ghế",
       });
     }
 
-    res.status(200).json(seat);
+    res.status(200).json({
+      success: true,
+      message: "Cập nhật ghế thành công",
+      data: seat,
+    });
   } catch (err) {
-    res.status(400).json({ message: err.message });
+    res.status(400).json({ success: false, message: err.message });
   }
 };
 

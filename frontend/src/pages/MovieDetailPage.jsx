@@ -233,10 +233,7 @@ export default function MovieDetailPage() {
               <div className="flex flex-wrap items-center gap-3 pb-2">
                 {uniqueDates.map((dateStr) => {
                   const isSelected = dateStr === activeDate;
-                  const dateObj = new Date(dateStr);
-                  const day = String(dateObj.getDate()).padStart(2, '0');
-                  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-                  const year = dateObj.getFullYear();
+                  const [year, month, day] = dateStr.split('-');
 
                   return (
                     <button

@@ -1,5 +1,6 @@
 const Bioskop = require("../models/Bioskop");
 const Studio = require("../models/Studio");
+const Showtime = require("../models/Showtime");
 
 exports.getAllBioskop = async (req, res) => {
   try {
@@ -85,18 +86,33 @@ exports.updateBioskop = async (req, res) => {
 
 exports.deleteBioskop = async (req, res) => {
   try {
-    const bioskop = await Bioskop.findByIdAndDelete(req.params.id);
+    const bioskop = await Bioskop.findById(req.params.id);
 
     if (!bioskop)
       return res.status(404).json({
+        success: false,
         message: "Không tìm thấy rạp chiếu phim",
       });
+
+    const [studioCount, showtimeCount] = await Promise.all([
+      Studio.countDocuments({ bioskopId: req.params.id }),
+      Showtime.countDocuments({ bioskopId: req.params.id }),
+    ]);
+
+    if (studioCount > 0 || showtimeCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Không thể xóa rạp đang có ${studioCount} phòng chiếu và ${showtimeCount} suất chiếu liên kết. Vui lòng xóa dữ liệu liên kết trước.`,
+      });
+    }
+
+    await bioskop.deleteOne();
 
     res.status(200).json({
       success: true,
       message: "Xóa rạp chiếu phim thành công",
     });
   } catch (err) {
-    res.status(500).json({ message: err.message });
+    res.status(500).json({ success: false, message: err.message });
   }
 };

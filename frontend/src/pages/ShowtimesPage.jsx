@@ -21,9 +21,15 @@ const getAgeWarningText = (rating) => {
   }
 };
 
+function getVnDateStr(offsetDays = 0) {
+  return new Date(Date.now() + 7 * 60 * 60 * 1000 + offsetDays * 86400000)
+    .toISOString()
+    .slice(0, 10);
+}
+
 export default function ShowtimesPage() {
   const navigate = useNavigate();
-  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [selectedDate, setSelectedDate] = useState(() => getVnDateStr(0));
   const [selectedFormat, setSelectedFormat] = useState('');
   const [selectedCinema, setSelectedCinema] = useState('');
 
@@ -64,11 +70,7 @@ export default function ShowtimesPage() {
     moviesMap[movie._id].cinemas[cName].push(st);
   });
 
-  const nextDays = Array.from({ length: 7 }).map((_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i);
-    return d.toISOString().slice(0, 10);
-  });
+  const nextDays = Array.from({ length: 7 }, (_, i) => getVnDateStr(i));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 min-h-screen">
@@ -77,10 +79,7 @@ export default function ShowtimesPage() {
       <div className="flex flex-wrap items-center justify-center gap-3 pb-4 mb-6">
         {nextDays.map((dateStr) => {
           const isSelected = dateStr === selectedDate;
-          const dateObj = new Date(dateStr);
-          const day = String(dateObj.getDate()).padStart(2, '0');
-          const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-          const year = dateObj.getFullYear();
+          const [year, month, day] = dateStr.split('-');
 
           return (
             <button
